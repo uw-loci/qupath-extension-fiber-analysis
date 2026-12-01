@@ -7,10 +7,11 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Pattern lifted from qupath-extension-ppm/src/main/java/qupath/ext/ppm/ui/PythonConsoleWindow.java
- * (Apache-2.0, same author/lab). Behaviour is identical except for the window
- * title; if you fix a bug here please mirror it back to PPM (and QP-CAT, and
- * the DL pixel classifier -- they all share this idiom).
+ * Adapted from qupath-extension-ppm/src/main/java/qupath/ext/ppm/ui/PythonConsoleWindow.java.
+ * PPM is GPL-3.0, not Apache-2.0 as this note used to say; every PPM commit is by
+ * the author of this copy, who releases it here under Apache-2.0. Behavior is
+ * identical except for the window title; if you fix a bug here please mirror it
+ * to PPM, QP-CAT and the DL pixel classifier, which share this idiom.
  */
 package qupath.ext.fiberanalysis.ui;
 
