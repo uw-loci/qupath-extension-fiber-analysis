@@ -46,6 +46,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.fiberanalysis.preferences.FiberAnalysisPreferences;
 import qupath.ext.fiberanalysis.ui.SectionBuilder;
+import qupath.ext.fiberanalysis.ui.SetupEnvironmentDialog;
 import qupath.fx.dialogs.Dialogs;
 import qupath.fx.utils.FXUtils;
 import qupath.lib.gui.QuPathGUI;
@@ -292,6 +293,9 @@ public final class FiberAnalysisDialog {
                 saveDefaults();
             } catch (Exception persistEx) {
                 logger.warn("Could not auto-persist preferences on Run: {}", persistEx.getMessage());
+            }
+            if (!SetupEnvironmentDialog.confirmFirstBuild(dialog, "Set up and run")) {
+                return;
             }
             detachSelectionListener();
             dialog.close();

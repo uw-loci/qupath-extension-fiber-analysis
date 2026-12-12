@@ -109,8 +109,11 @@ border zone, and dispatches an Appose task with the parameter dict.
 The Python module (`fiberlib/`) is bundled inside the JAR; it loads
 from JAR resources at run time so the analysis code is always in
 sync with the JAR you installed. The Appose env (Pixi-managed) lives
-at `~/.local/share/appose/qupath-fiber-analysis/` and is built on
-first use.
+at `~/.local/share/appose/qupath-fiber-analysis/` by default and is
+built on first use. Before that first download you are asked where to
+put it (also in `Extensions > Fiber Analysis > Setup environment...`);
+with a chosen folder, pixi's download cache goes in `pixi-cache` beside
+the environments.
 
 ## Reproducing a run from disk
 
@@ -1563,7 +1566,7 @@ annotation, `annotation_NNN_<name>/`. Filenames are ASCII.
 | Blocky heatmap with visible window edges | Window overlap too low; window size too large for the structure | Increase overlap to 50%; reduce window size (15 um -> 7-10 um); but watch for NaN windows. |
 | Window has no metrics (`"included": false`), or a metric is `null`, in `windows.json` | Below **Min coverage per window (%)** (default 5), or, for mean angle and order parameter, fewer than 10% of the window's pixels are angled fiber | Accept the gaps (transparent in the heatmaps), lower **Min coverage per window**, or use larger windows so each holds enough fiber. |
 | Appose env will not build / build hangs | Stale `pixi.lock`; corrupted env; pixi cache permissions | `Extensions > Fiber Analysis > Setup environment...`, then **Rebuild environment**; or delete `~/.local/share/appose/qupath-fiber-analysis/pixi.lock` and `.pixi/` and rerun. |
-| Appose env build fails on Windows | Pixi cache directory not writable; firewall blocking conda-forge | Run `Extensions > Fiber Analysis > Setup environment...`, then **Rebuild environment**; check that the Pixi cache directory (`%LOCALAPPDATA%\rattler\cache`) is writable and that conda-forge is reachable. |
+| Appose env build fails on Windows | Pixi cache directory not writable; firewall blocking conda-forge | Run `Extensions > Fiber Analysis > Setup environment...`, then **Rebuild environment**; check that the Pixi cache directory (`%LOCALAPPDATA%\rattler\cache`, or `pixi-cache` beside the environments when you chose a location) is writable and that conda-forge is reachable. |
 | Windows cp1252 crash on a class name with non-ASCII characters | A user-supplied class name or annotation name contains non-ASCII characters that the logger cannot encode | Logs are ASCII-only by design; rename the offending class or annotation to ASCII (the analysis itself does not care, but the log line that mentions it will crash). |
 | Fractal dimension or lacunarity oscillates between runs on similar images | Box-size choices not robust for the fiber scale | Widen the **Fractal box sizes** range (add larger sizes); for lacunarity, ensure the box sizes span the largest gap visible in the image. |
 | Straightness near 1.0 across all windows | Skeleton noise spurs are being walked as short, straight paths | Increase **Min branch length** to 8-10 um to leave more short traced fibers out. |

@@ -44,6 +44,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.fiberanalysis.preferences.FiberAnalysisPreferences;
 import qupath.ext.fiberanalysis.service.ApposeFiberService;
+import qupath.ext.fiberanalysis.ui.SetupEnvironmentDialog;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.gui.QuPathGUI;
 import qupath.lib.images.ImageData;
@@ -195,6 +196,9 @@ public final class FiberAnalysisBatchDialog {
                         "These settings read the fiber mask from one file, which belongs to one image."
                                 + " Select a single image, or use a pixel classifier or an object class as the"
                                 + " mask source.");
+                return;
+            }
+            if (!SetupEnvironmentDialog.confirmFirstBuild(dialog, "Set up and run")) {
                 return;
             }
             dialog.close();

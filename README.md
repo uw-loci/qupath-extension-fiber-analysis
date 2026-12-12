@@ -24,7 +24,11 @@ annotation.
    `Extensions > Fiber Analysis`.
 4. Build the Python environment once (Quick start, step 1). It is
    cached, by default in `~/.local/share/appose/qupath-fiber-analysis/`;
-   the setup window shows the folder it uses.
+   the setup window shows the folder it uses and lets you choose another
+   one (**Change...**) before the first download, which helps on shared
+   or managed computers where the home folder is small or cleared. With a
+   chosen folder, pixi's download cache goes in `pixi-cache` beside the
+   environments instead of your home folder.
 5. Linux and Windows are the supported targets. macOS is not
    verified.
 
@@ -45,8 +49,10 @@ again), and calibrations made by 0.1.x are refused (calibrate again).
    "Setup complete. fiberlib <version>" the **Build environment**
    button grays out and you can close the window (opened again later,
    it reads "Status: environment appears built"). If you skip this
-   step, the first analysis builds the environment itself before it
-   starts, which takes the same several minutes.
+   step, the first analysis, batch run, density map or segmentation
+   preview asks first, showing where the environment will go (you can
+   change it there), then builds it before it starts, which takes the
+   same several minutes. Cancel there and nothing is downloaded.
 2. Open an image in QuPath (RGB or single-channel).
 3. Draw an annotation around the region of interest -- typically a
    tumor-stroma boundary.

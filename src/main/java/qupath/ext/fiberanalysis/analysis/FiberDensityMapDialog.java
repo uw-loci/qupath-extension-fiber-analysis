@@ -49,6 +49,7 @@ import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.fiberanalysis.preferences.FiberAnalysisPreferences;
+import qupath.ext.fiberanalysis.ui.SetupEnvironmentDialog;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.gui.QuPathGUI;
 import qupath.lib.images.ImageData;
@@ -620,6 +621,8 @@ public final class FiberDensityMapDialog {
 
         List<ProjectImageEntry<BufferedImage>> entries = new ArrayList<>(picked.size());
         for (ImageRow r : picked) entries.add(r.entry);
+        if (!SetupEnvironmentDialog.confirmFirstBuild(
+                runBtn.getScene() == null ? null : runBtn.getScene().getWindow(), "Set up and run")) return;
 
         // v1 reads the persisted segmentation + window prefs (the user's last
         // run from the per-annotation dialog). A follow-up iteration adds

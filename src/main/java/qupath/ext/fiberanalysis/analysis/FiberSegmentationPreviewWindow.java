@@ -50,6 +50,7 @@ import org.apposed.appose.Service.Task;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.fiberanalysis.service.ApposeFiberService;
+import qupath.ext.fiberanalysis.ui.SetupEnvironmentDialog;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.common.ColorTools;
 import qupath.lib.gui.QuPathGUI;
@@ -119,6 +120,9 @@ final class FiberSegmentationPreviewWindow {
 
         if (gui == null || gui.getImageData() == null) {
             Dialogs.showWarningNotification("Fiber segmentation preview", "No image is open.");
+            return;
+        }
+        if (!SetupEnvironmentDialog.confirmFirstBuild(gui.getStage(), "Set up and preview")) {
             return;
         }
 
