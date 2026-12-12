@@ -45,7 +45,9 @@ import qupath.ext.fiberanalysis.analysis.HeadlessFx;
 import qupath.ext.fiberanalysis.analysis.PooledThreshold;
 import qupath.ext.fiberanalysis.analysis.UserMessage;
 import qupath.ext.fiberanalysis.preferences.FiberAnalysisPreferences;
+import qupath.ext.fiberanalysis.service.ApposeFiberService;
 import qupath.ext.fiberanalysis.ui.SectionBuilder;
+import qupath.ext.fiberanalysis.ui.SetupEnvironmentDialog;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.gui.QuPathGUI;
 import qupath.lib.images.ImageData;
@@ -466,6 +468,13 @@ public final class FiberWindowTrainDialog {
                 modelKindCombo.getValue(),
                 committed(permSpinner),
                 committed(bootSpinner));
+        if (!SetupEnvironmentDialog.confirmFirstBuild(
+                trainBtn.getScene() == null
+                        ? gui.getStage()
+                        : trainBtn.getScene().getWindow(),
+                "Set up and run")) {
+            return;
+        }
         trainBtn.setDisable(true);
         var progress = new ClassifierProgress(gui.getStage(), TITLE);
         Thread worker = new Thread(() -> runTraining(settings, progress), "fiber-window-train");
@@ -508,6 +517,8 @@ public final class FiberWindowTrainDialog {
     private void runTraining(TrainSettings settings, ClassifierProgress progress) {
         List<ImageRow> images = settings.images();
         try {
+            // Start the Python service (and build it on first use, as confirmed before the run).
+            ApposeFiberService.getInstance().initialize(progress::status);
             // One threshold for the whole training set, stored in the model so
             // Apply cuts every slide at the same value. Thresholding each tile
             // on its own histogram would let the model learn the seams.

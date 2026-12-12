@@ -44,6 +44,8 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import qupath.ext.fiberanalysis.service.ApposeFiberService;
+import qupath.ext.fiberanalysis.ui.SetupEnvironmentDialog;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.gui.QuPathGUI;
 import qupath.lib.images.servers.ImageServer;
@@ -431,6 +433,9 @@ public final class FiberCalibrationDialog {
             return;
         }
 
+        if (!SetupEnvironmentDialog.confirmFirstBuild(owner, "Set up and run")) {
+            return;
+        }
         runBtn.setDisable(true);
         progressBar.setVisible(true);
         progressBar.setProgress(0);
@@ -439,6 +444,9 @@ public final class FiberCalibrationDialog {
         Thread worker = new Thread(
                 () -> {
                     try {
+                        // Start the Python service (and build it on first use, as confirmed above).
+                        ApposeFiberService.getInstance()
+                                .initialize(msg -> Platform.runLater(() -> statusLabel.setText(msg)));
                         FiberCalibrationRunner.CalibrationResult result =
                                 FiberCalibrationRunner.run(project, cfg, new FiberCalibrationRunner.ProgressCallback() {
                                     @Override

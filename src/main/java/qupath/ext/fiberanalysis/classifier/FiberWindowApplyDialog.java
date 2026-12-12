@@ -38,7 +38,9 @@ import qupath.ext.fiberanalysis.analysis.DensityChannelAttacher;
 import qupath.ext.fiberanalysis.analysis.DensitySidecar;
 import qupath.ext.fiberanalysis.analysis.HeadlessFx;
 import qupath.ext.fiberanalysis.analysis.UserMessage;
+import qupath.ext.fiberanalysis.service.ApposeFiberService;
 import qupath.ext.fiberanalysis.ui.SectionBuilder;
+import qupath.ext.fiberanalysis.ui.SetupEnvironmentDialog;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.gui.QuPathGUI;
 import qupath.lib.images.ImageData;
@@ -397,6 +399,13 @@ public final class FiberWindowApplyDialog {
                 rasterCheck.isSelected(),
                 attachCheck.isSelected(),
                 detectionsCheck.isSelected());
+        if (!SetupEnvironmentDialog.confirmFirstBuild(
+                applyBtn.getScene() == null
+                        ? gui.getStage()
+                        : applyBtn.getScene().getWindow(),
+                "Set up and run")) {
+            return;
+        }
         applyBtn.setDisable(true);
         var progress = new ClassifierProgress(gui.getStage(), TITLE);
         Thread worker = new Thread(() -> runApply(model, settings, progress), "fiber-window-apply");
@@ -408,6 +417,8 @@ public final class FiberWindowApplyDialog {
             WindowClassifierModelManager.ModelInfo model, ApplySettings settings, ClassifierProgress progress) {
         StringBuilder log = new StringBuilder();
         try {
+            // Start the Python service (and build it on first use, as confirmed before the run).
+            ApposeFiberService.getInstance().initialize(progress::status);
             ImageData<BufferedImage> data = gui.getImageData();
             RegionRequest region = settings.region();
             double pxUm = pixelSizeUm();
