@@ -78,11 +78,10 @@ public class PythonConsoleWindow {
         // singleton
     }
 
-    /** Lazy singleton. Must be invoked on the JavaFX Application Thread. */
+    /** Lazy singleton; safe from any thread (the window is built on the FX thread when first shown). */
     public static synchronized PythonConsoleWindow getInstance() {
         if (instance == null) {
             instance = new PythonConsoleWindow();
-            instance.createWindow();
         }
         return instance;
     }
@@ -189,10 +188,15 @@ public class PythonConsoleWindow {
 
     /** Shows the console window and brings it to front. */
     public void show() {
-        if (stage != null) {
-            stage.show();
-            stage.toFront();
+        if (!Platform.isFxApplicationThread()) {
+            Platform.runLater(this::show);
+            return;
         }
+        if (stage == null) {
+            createWindow(); // built on first show, on the FX thread, whichever thread fetched the instance
+        }
+        stage.show();
+        stage.toFront();
     }
 
     private void saveToFile() {
