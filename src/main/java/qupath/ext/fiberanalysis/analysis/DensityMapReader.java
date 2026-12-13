@@ -58,6 +58,15 @@ public final class DensityMapReader implements AutoCloseable {
         }
     }
 
+    /**
+     * @param server a server over the grid, one pixel per cell
+     * @param info   the map's placement, render mode and channels
+     * @return a reader of that server; closing it closes the server
+     */
+    static DensityMapReader of(ImageServer<BufferedImage> server, DensityMapInfo info) {
+        return new DensityMapReader(server, info);
+    }
+
     /** @return the map's placement, render mode and channels */
     public DensityMapInfo info() {
         return info;

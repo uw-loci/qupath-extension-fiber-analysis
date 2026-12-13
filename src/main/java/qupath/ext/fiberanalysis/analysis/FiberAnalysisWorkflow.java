@@ -275,6 +275,25 @@ public class FiberAnalysisWorkflow {
     }
 
     /**
+     * A tile's box in full-resolution pixels. The last tile in a row or column can reach up to
+     * {@code ds - 1} pixels past the read region.
+     *
+     * @param box tile in region-local read pixels
+     * @param rx  region x, full-resolution pixels
+     * @param ry  region y, full-resolution pixels
+     * @param ds  read downsample
+     * @return {@code {x, y, w, h}} in full-resolution pixels
+     */
+    static int[] tileFullBox(TileGrid.Box box, int rx, int ry, double ds) {
+        return new int[] {
+            rx + (int) Math.round(box.x() * ds),
+            ry + (int) Math.round(box.y() * ds),
+            (int) Math.round(box.w() * ds),
+            (int) Math.round(box.h() * ds)
+        };
+    }
+
+    /**
      * Moves a read box's origin down to the window grid laid from the image origin, keeping its
      * far edges.
      *
@@ -1142,11 +1161,11 @@ public class FiberAnalysisWorkflow {
             Path tileDir = tilesDir.resolve(String.format(Locale.ROOT, "tile_%05d", t));
             Files.createDirectories(tileDir);
 
-            // Tile origin in FULL-image pixels; the box is in read pixels.
-            int tileFullX = rx + (int) Math.round(box.x() * ds);
-            int tileFullY = ry + (int) Math.round(box.y() * ds);
-            int tileFullW = (int) Math.round(box.w() * ds);
-            int tileFullH = (int) Math.round(box.h() * ds);
+            int[] full = tileFullBox(box, rx, ry, ds);
+            int tileFullX = full[0];
+            int tileFullY = full[1];
+            int tileFullW = full[2];
+            int tileFullH = full[3];
             // A tile clear of the zone holds no window that counts; reading and
             // analysing it cost about a minute each on PDAC_1.
             if (!tileTouchesZone(zoneGeom, tileFullX, tileFullY, tileFullW, tileFullH)) {

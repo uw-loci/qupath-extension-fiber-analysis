@@ -29,6 +29,7 @@ import qupath.lib.images.servers.ImageServerBuilder.ServerBuilder;
 import qupath.lib.images.servers.ImageServerMetadata;
 import qupath.lib.images.servers.PixelType;
 import qupath.lib.images.servers.TileRequest;
+import qupath.lib.regions.RegionRequest;
 
 /**
  * A map file served at the size of the image it was computed on, so its
@@ -49,9 +50,18 @@ public final class DensityChannelsServer extends AbstractTileableImageServer {
     private final java.awt.image.ColorModel colorModel;
 
     DensityChannelsServer(URI uri, String... args) throws IOException {
+        this(uri, DensityMapReader.open(Path.of(uri)), args);
+    }
+
+    /**
+     * @param uri    the map file
+     * @param reader an open reader of that file; closed with this server
+     * @param args   builder arguments
+     */
+    DensityChannelsServer(URI uri, DensityMapReader reader, String... args) {
         this.uri = uri;
         this.args = args.clone();
-        this.reader = DensityMapReader.open(Path.of(uri));
+        this.reader = reader;
         this.info = reader.info();
         List<ImageChannel> channels = new ArrayList<>();
         for (var ch : info.channels()) {
@@ -78,6 +88,19 @@ public final class DensityChannelsServer extends AbstractTileableImageServer {
     /** @return the map's placement, render mode and channels */
     public DensityMapInfo getMapInfo() {
         return info;
+    }
+
+    /**
+     * The map is computed on the first plane of its source, so it has data only there.
+     *
+     * @param request region to read
+     * @return the map channels on plane z=0, t=0, or null on any other plane
+     * @throws IOException if the map cannot be read
+     */
+    @Override
+    public BufferedImage readRegion(RegionRequest request) throws IOException {
+        if (request.getZ() != 0 || request.getT() != 0) return null;
+        return super.readRegion(request);
     }
 
     @Override

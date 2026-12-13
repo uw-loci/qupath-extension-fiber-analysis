@@ -172,7 +172,7 @@ public final class SourceChannel {
      * to line up with the region.
      *
      * @param server  image to read from
-     * @param request region to read at downsample 1
+     * @param request region to read; any part outside the image is written as zeros
      * @param choice  the selected source channel; a named channel, or the
      *                brightest band for Raw intensity and Value, goes out as one
      *                band at the source bit depth
@@ -182,7 +182,7 @@ public final class SourceChannel {
      */
     public static WrittenSize writeRegionPng(
             ImageServer<BufferedImage> server, RegionRequest request, String choice, Path outPng) throws IOException {
-        BufferedImage region = server.readRegion(request);
+        BufferedImage region = RegionReads.readRegionPadded(server, request);
         if (region == null) {
             throw new IOException("server.readRegion returned null for " + request + " (image dimensions "
                     + server.getWidth() + "x" + server.getHeight() + ")");
