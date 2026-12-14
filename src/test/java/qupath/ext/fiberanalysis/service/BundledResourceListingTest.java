@@ -61,7 +61,8 @@ class BundledResourceListingTest {
 
     @Test
     void aJarInAFolderWithANonAsciiNameIsListed() throws Exception {
-        assertListed("José Ø");
+        // e-acute and O-slash, built from code points to keep this file ASCII.
+        assertListed("Jos" + (char) 0xE9 + " " + (char) 0xD8);
     }
 
     @Test
