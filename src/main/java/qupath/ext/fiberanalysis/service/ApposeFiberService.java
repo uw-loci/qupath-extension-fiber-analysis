@@ -638,11 +638,22 @@ public class ApposeFiberService {
      * filesystem).
      */
     private Set<String> listResourcesUnder(String resourcePrefix) throws IOException {
+        return listResourcesUnder(ApposeFiberService.class.getClassLoader(), resourcePrefix, KNOWN_FIBERLIB_FILES);
+    }
+
+    /**
+     * @param cl             class loader holding the resources
+     * @param resourcePrefix resource folder, ending in "/"
+     * @param knownFiles     file names under the prefix to include whenever they resolve
+     * @return every resource path found under the prefix
+     * @throws IOException if a folder on the class path cannot be walked
+     */
+    static Set<String> listResourcesUnder(ClassLoader cl, String resourcePrefix, List<String> knownFiles)
+            throws IOException {
         Set<String> out = new LinkedHashSet<>();
-        ClassLoader cl = ApposeFiberService.class.getClassLoader();
         // Always include the explicit known files first so an exploded build
         // still works even when the directory listing fails.
-        for (String known : KNOWN_FIBERLIB_FILES) {
+        for (String known : knownFiles) {
             if (cl.getResource(resourcePrefix + known) != null) {
                 out.add(resourcePrefix + known);
             }
@@ -652,20 +663,25 @@ public class ApposeFiberService {
         for (URL url : Collections.list(cl.getResources(resourcePrefix))) {
             String protocol = url.getProtocol();
             if ("jar".equals(protocol)) {
-                String spec = url.toString(); // jar:file:/...!/qupath/ext/fiberanalysis/fiberlib/
-                int bang = spec.indexOf("!/");
-                if (bang < 0) {
-                    continue;
-                }
-                String jarPath = spec.substring("jar:file:".length(), bang);
-                try (JarFile jf = new JarFile(jarPath)) {
-                    java.util.Enumeration<JarEntry> en = jf.entries();
-                    while (en.hasMoreElements()) {
-                        JarEntry je = en.nextElement();
-                        if (!je.isDirectory() && je.getName().startsWith(resourcePrefix)) {
-                            out.add(je.getName());
+                try {
+                    Path jarPath = Path.of(((java.net.JarURLConnection) url.openConnection())
+                            .getJarFileURL()
+                            .toURI());
+                    try (JarFile jf = new JarFile(jarPath.toFile())) {
+                        java.util.Enumeration<JarEntry> en = jf.entries();
+                        while (en.hasMoreElements()) {
+                            JarEntry je = en.nextElement();
+                            if (!je.isDirectory() && je.getName().startsWith(resourcePrefix)) {
+                                out.add(je.getName());
+                            }
                         }
                     }
+                } catch (IOException | java.net.URISyntaxException | RuntimeException e) {
+                    logger.warn(
+                            "Could not list the files under {}; continuing with the {} known file(s) found",
+                            url,
+                            out.size(),
+                            e);
                 }
             } else if ("file".equals(protocol)) {
                 Path dir;

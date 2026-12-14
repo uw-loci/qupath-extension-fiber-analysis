@@ -4,6 +4,15 @@ All notable changes to the Fiber Analysis extension. Versions name the
 extension jar; the bundled Python package `fiberlib` has its own version,
 recorded in every result file.
 
+## Unreleased
+
+### Fixed
+
+- **The first environment setup failed when QuPath's extensions folder had a space, a `%` or
+  a non-English letter in its path** (for example a Windows user name like `First Last`), with
+  a bare "no such file" error. The bundled Python package is now found wherever the extension
+  jar is installed.
+
 ## 0.4.0 (2026-11-27)
 
 fiberlib 0.4.9.
