@@ -249,7 +249,12 @@ public final class FiberWindowApplyDialog {
                     + (model.geometry().get("threshold_source") == null
                             ? ""
                             : " (" + model.geometry().get("threshold_source") + ")");
-            geometry = currentGeometry(model, seg, pixelSizeUm());
+            if (pixelSizeUm() > 0) {
+                geometry = currentGeometry(model, seg, pixelSizeUm());
+            } else {
+                problems.add("This image has no pixel size, so the model's window size in um cannot be applied."
+                        + " Set the pixel size of the image (Image tab).");
+            }
         } catch (java.io.IOException ex) {
             segText = "cannot be used";
             problems.add(ex.getMessage());
@@ -322,9 +327,10 @@ public final class FiberWindowApplyDialog {
             + " downsample and the pixel-size override, are not used. Each image is read at full resolution"
             + " with its own pixel size.";
 
+    /** @return the open image's pixel size in um, or NaN when it has none */
     private double pixelSizeUm() {
         var cal = gui.getImageData().getServer().getPixelCalibration();
-        return cal != null && cal.hasPixelSizeMicrons() ? cal.getAveragedPixelSizeMicrons() : 1.0;
+        return cal != null && cal.hasPixelSizeMicrons() ? cal.getAveragedPixelSizeMicrons() : Double.NaN;
     }
 
     /** @return how the model's threshold was obtained, for its maps */

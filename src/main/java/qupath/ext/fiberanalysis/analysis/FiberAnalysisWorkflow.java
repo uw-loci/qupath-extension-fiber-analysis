@@ -461,7 +461,17 @@ public class FiberAnalysisWorkflow {
                 return;
             }
 
-            double pixelSizeUm = resolvePixelSizeUm(params, imageData);
+            final double pixelSizeUm;
+            try {
+                pixelSizeUm = resolvePixelSizeUm(params, imageData);
+            } catch (MissingPixelSizeException e) {
+                logger.error("Fiber analysis not run: {}", e.getMessage());
+                HeadlessFx.runLater(() -> {
+                    progress.close();
+                    Dialogs.showErrorMessage("Fiber Analysis - Error", e.getMessage());
+                });
+                return;
+            }
 
             // An existing-mask source that cannot work fails the run here, once,
             // instead of failing every annotation in Python.
@@ -2018,15 +2028,25 @@ public class FiberAnalysisWorkflow {
         }
     }
 
+    /**
+     * The pixel size a run analyzes an image at.
+     *
+     * @param p         the run's parameters
+     * @param imageData the image
+     * @return the image's own pixel size in um, or the override when the user chose to override
+     * @throws MissingPixelSizeException if the image's pixel size is asked for and it has none
+     */
     static double resolvePixelSizeUm(FiberAnalysisParams p, ImageData<BufferedImage> imageData) {
-        if (p.useImagePixelSize()) {
-            PixelCalibration cal = imageData.getServer().getPixelCalibration();
-            if (cal != null && cal.hasPixelSizeMicrons()) {
-                return cal.getAveragedPixelSizeMicrons();
-            }
-            logger.warn("Image has no pixel calibration; falling back to override value {}", p.pixelSizeOverrideUm());
+        if (!p.useImagePixelSize()) {
+            return p.pixelSizeOverrideUm();
         }
-        return p.pixelSizeOverrideUm();
+        PixelCalibration cal = imageData.getServer().getPixelCalibration();
+        if (cal != null && cal.hasPixelSizeMicrons()) {
+            return cal.getAveragedPixelSizeMicrons();
+        }
+        throw new MissingPixelSizeException("'"
+                + imageData.getServer().getMetadata().getName()
+                + "' has no pixel size, so lengths in um cannot be converted. " + MissingPixelSizeException.REMEDY);
     }
 
     /**

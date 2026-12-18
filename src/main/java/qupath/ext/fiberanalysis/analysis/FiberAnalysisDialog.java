@@ -501,6 +501,9 @@ public final class FiberAnalysisDialog {
     private String describeLargestRegion() {
         if (gui == null || gui.getImageData() == null) return "";
         double pxUm = resolveDialogPixelSizeUm();
+        if (!(pxUm > 0)) {
+            return "This image has no pixel size. " + MissingPixelSizeException.REMEDY;
+        }
         double downsample = analysisDownsampleSpinner == null ? 1.0 : analysisDownsampleSpinner.getValue();
         double dilationPx = borderZoneSpinner == null ? 0 : borderZoneSpinner.getValue() / Math.max(pxUm, 1e-9);
         int pad = (int) Math.ceil(dilationPx) + 5;
@@ -559,7 +562,11 @@ public final class FiberAnalysisDialog {
                 + " um/px pixel size)";
     }
 
-    /** Pixel size the run will use, mirroring resolvePixelSizeUm on the workflow side. */
+    /**
+     * Pixel size the run will use, mirroring resolvePixelSizeUm on the workflow side.
+     *
+     * @return the pixel size in um, or NaN when the image's own is asked for and it has none
+     */
     private double resolveDialogPixelSizeUm() {
         if (useImagePixelSizeCheck != null && !useImagePixelSizeCheck.isSelected()) {
             return pixelSizeOverrideSpinner.getValue();
@@ -570,7 +577,7 @@ public final class FiberAnalysisDialog {
         } catch (Exception ex) {
             logger.debug("No pixel calibration: {}", ex.getMessage());
         }
-        return pixelSizeOverrideSpinner == null ? 0.5 : pixelSizeOverrideSpinner.getValue();
+        return Double.NaN;
     }
 
     private void refreshSelectionLabel() {
@@ -1825,6 +1832,9 @@ public final class FiberAnalysisDialog {
                 markInvalid(pixelSizeOverrideSpinner);
                 errors.add("Override pixel size must be > 0.");
             }
+        } else if (gui != null && gui.getImageData() != null && !(resolveDialogPixelSizeUm() > 0)) {
+            markInvalid(useImagePixelSizeCheck);
+            errors.add("This image has no pixel size. " + MissingPixelSizeException.REMEDY);
         }
 
         if (!"None".equals(ridgeFilterCombo.getValue()) && segInternalRadio.isSelected()) {
@@ -2513,6 +2523,7 @@ public final class FiberAnalysisDialog {
     private void clearInvalidStyles() {
         for (javafx.scene.control.Control c : new javafx.scene.control.Control[] {
             pixelSizeOverrideSpinner,
+            useImagePixelSizeCheck,
             sigmaMinSpinner,
             sigmaMaxSpinner,
             sigmaStepSpinner,

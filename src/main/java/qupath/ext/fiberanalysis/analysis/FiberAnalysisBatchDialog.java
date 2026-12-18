@@ -512,6 +512,12 @@ public final class FiberAnalysisBatchDialog {
                         }
                     }
                     PixelSizeCheck check = PixelSizeCheck.of(scales, params.analysisDownsample());
+                    String refusal = missingPixelSizeRefusal(params, check);
+                    if (refusal != null) {
+                        logger.error("Batch not run: {}", refusal);
+                        HeadlessFx.runLater(() -> Dialogs.showErrorMessage("Fiber Analysis Batch - Error", refusal));
+                        return;
+                    }
                     FiberAnalysisParams runParams = params;
                     List<String> notes = new ArrayList<>();
                     String areaNote = searchAreaNote(params);
@@ -877,5 +883,22 @@ public final class FiberAnalysisBatchDialog {
             nameLbl.setText(item.entry.getImageName());
             setGraphic(box);
         }
+    }
+
+    /**
+     * Why a batch cannot start for lack of pixel sizes.
+     *
+     * @param params the batch's parameters
+     * @param check  the pixel sizes of its images
+     * @return a message for the user, or null when every image has the pixel size the run asks for
+     */
+    static String missingPixelSizeRefusal(FiberAnalysisParams params, PixelSizeCheck check) {
+        if (!params.useImagePixelSize() || check.uncalibrated().isEmpty()) {
+            return null;
+        }
+        List<String> names = check.uncalibrated();
+        return names.size() + (names.size() == 1 ? " image has" : " images have")
+                + " no pixel size, so lengths in um cannot be converted: " + String.join(", ", names) + ". "
+                + MissingPixelSizeException.REMEDY + " Nothing was run.";
     }
 }

@@ -108,7 +108,7 @@ public final class FiberCalibrationRunner {
         public double analysisDownsample = 1.0;
         /** As in a run: false analyzes every image at {@link #pixelSizeOverrideUm}. */
         public boolean useImagePixelSize = true;
-        /** Pixel size for images without one, or for all when {@link #useImagePixelSize} is false; NaN = none. */
+        /** Pixel size for every image when {@link #useImagePixelSize} is false; NaN = none. */
         public double pixelSizeOverrideUm = Double.NaN;
         /**
          * Asked when the pooled images have different pixel sizes, with the check (and no extra
@@ -583,10 +583,10 @@ public final class FiberCalibrationRunner {
     }
 
     /** @return the pixel size a run with these settings uses for this image, NaN when none */
-    private static double pixelUm(ImageServer<BufferedImage> server, CalibrationConfig cfg) {
+    static double pixelUm(ImageServer<BufferedImage> server, CalibrationConfig cfg) {
         if (cfg.useImagePixelSize) {
             PixelCalibration cal = server.getPixelCalibration();
-            if (cal != null && cal.hasPixelSizeMicrons()) return cal.getAveragedPixelSizeMicrons();
+            return cal != null && cal.hasPixelSizeMicrons() ? cal.getAveragedPixelSizeMicrons() : Double.NaN;
         }
         return cfg.pixelSizeOverrideUm > 0 ? cfg.pixelSizeOverrideUm : Double.NaN;
     }

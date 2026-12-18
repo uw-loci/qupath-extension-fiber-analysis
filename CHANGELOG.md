@@ -8,6 +8,13 @@ recorded in every result file.
 
 ### Fixed
 
+- **An image with no pixel size was analyzed at the override value (0.5 um/px by default) even
+  with "Use image pixel size" ticked**, with only a line in the log. Window size, border zone,
+  sigmas and areas in um then rested on a value nobody chose. Such an image is now refused with
+  a message saying how to proceed (set the pixel size, or untick the box and enter one); a batch
+  names every such image before anything runs. The override is used only when the box is
+  unticked. The Apply classifier dialog no longer estimates its window count at 1 um/px for
+  such an image.
 - **The first environment setup failed when QuPath's extensions folder had a space, a `%` or
   a non-English letter in its path** (for example a Windows user name like `First Last`), with
   a bare "no such file" error. The bundled Python package is now found wherever the extension

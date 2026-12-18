@@ -148,7 +148,7 @@ reference. Sections 4-6 start collapsed.
 | Annotation class(es) | 1. Search area | (none checked) | -- | Classes to analyze when Search area is `Annotations of class...`. Lists the full class name including derived-class colons ("Tumor: Stroma"); "Unclassified" matches annotations with no class. **Refresh** re-reads the classes. |
 | Border zone width (um) | 1. Search area | 50.0 | um | Width of the band at the annotation boundary that is analyzed. Ignored with `whole annotation`. |
 | Zone mode | 1. Search area | outside | -- | `inside` / `outside` / `both`: a band of the border-zone width at the boundary. `whole annotation`: the entire interior. |
-| Use image pixel size (uncheck to override) | 1. Search area | checked | -- | Read the pixel size from the image. |
+| Use image pixel size (uncheck to override) | 1. Search area | checked | -- | Read the pixel size from the image. An image with no pixel size is not analyzed while this is ticked: set its pixel size, or untick the box and enter one. |
 | Override pixel size (um/px) | 1. Search area | 0.5 | um/px | Pixel size used when the box above is unticked. |
 | Analysis downsample | 1. Search area | 1.0 | -- | Read the region at 1/N resolution. Pixels read fall by N squared. Lengths and areas are converted with the effective pixel size (image pixel size x N), but fibers thinner than a downsampled pixel are lost, and every setting that is rounded to whole pixels (window size, GLCM distances, box sizes) is rounded at the coarser size, so results at different downsamples do not compare. |
 | Source | 2. Fiber segmentation | Segment within extension | -- | `Segment within extension` (threshold, optional ridge filter) or `Use existing fiber mask`. |
