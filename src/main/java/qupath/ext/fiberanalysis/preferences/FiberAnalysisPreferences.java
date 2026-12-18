@@ -26,7 +26,7 @@ import qupath.lib.gui.prefs.PathPrefs;
  * The dialog reads these on open and writes them back when the user clicks
  * "Save defaults".
  *
- * <p>Pattern source: {@code qupath-extension-confusion-matrix/.../CMPreferences.java}.
+ * <p>Pattern source: {@code qupath-extension-confusion-matrix/.../ConfusionMatrixPreferences.java}.
  */
 public class FiberAnalysisPreferences {
 
