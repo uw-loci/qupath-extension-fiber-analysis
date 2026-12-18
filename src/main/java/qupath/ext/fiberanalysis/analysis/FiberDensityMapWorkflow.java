@@ -266,7 +266,19 @@ public final class FiberDensityMapWorkflow {
             Path outRoot,
             ProgressUi progress)
             throws IOException {
-        ImageData<BufferedImage> data = entry.readImageData();
+        try (OpenedImages opened = new OpenedImages()) {
+            return runForOneImage(spec, entry, opened.read(entry), project, outRoot, progress);
+        }
+    }
+
+    private Path runForOneImage(
+            DensityMapJobSpec spec,
+            ProjectImageEntry<BufferedImage> entry,
+            ImageData<BufferedImage> data,
+            Project<BufferedImage> project,
+            Path outRoot,
+            ProgressUi progress)
+            throws IOException {
         ImageServer<BufferedImage> server = data.getServer();
         PixelCalibration cal = server.getPixelCalibration();
         if (cal == null || !cal.hasPixelSizeMicrons()) {

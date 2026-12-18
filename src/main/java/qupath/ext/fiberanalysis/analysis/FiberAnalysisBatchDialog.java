@@ -497,20 +497,8 @@ public final class FiberAnalysisBatchDialog {
 
                     // Pixel sizes first: they decide each image's downsample, and so
                     // the regions the threshold is pooled over.
-                    List<PixelSizeCheck.Image> scales = new ArrayList<>();
                     java.util.Map<ProjectImageEntry<BufferedImage>, Double> ownPx = new java.util.HashMap<>();
-                    for (ProjectImageEntry<BufferedImage> entry : entries) {
-                        try {
-                            ImageData<BufferedImage> data = entry.readImageData();
-                            if (resolveAnnotations(params, data).isEmpty()) continue;
-                            double px =
-                                    params.useImagePixelSize() ? calibratedPixelUm(data) : params.pixelSizeOverrideUm();
-                            ownPx.put(entry, px);
-                            scales.add(new PixelSizeCheck.Image(entry.getImageName(), px));
-                        } catch (IOException ioe) {
-                            logger.error("Batch: could not read '{}': {}", entry.getImageName(), ioe.getMessage());
-                        }
-                    }
+                    List<PixelSizeCheck.Image> scales = scanPixelSizes(gui, params, entries, ownPx);
                     PixelSizeCheck check = PixelSizeCheck.of(scales, params.analysisDownsample());
                     String refusal = missingPixelSizeRefusal(params, check);
                     if (refusal != null) {
@@ -562,12 +550,12 @@ public final class FiberAnalysisBatchDialog {
                     Double batchThreshold = null;
                     String batchThresholdSource = null;
                     if (FiberAnalysisWorkflow.poolsThreshold(runParams)) {
-                        try {
+                        try (OpenedImages opened = new OpenedImages()) {
                             ApposeFiberService.getInstance().initialize(msg -> {});
                             List<PooledThreshold.ZoneRegion> regions = new ArrayList<>();
                             int nAnn = 0;
                             for (ProjectImageEntry<BufferedImage> entry : entries) {
-                                ImageData<BufferedImage> data = entry.readImageData();
+                                ImageData<BufferedImage> data = opened.openOrRead(gui, entry);
                                 List<PathObject> anns = resolveAnnotations(runParams, data);
                                 nAnn += anns.size();
                                 regions.addAll(FiberAnalysisWorkflow.zoneRegions(paramsFor.apply(entry), data, anns));
@@ -599,11 +587,11 @@ public final class FiberAnalysisBatchDialog {
                     if (GlcmRange.isAuto(runParams.glcmRangeMethod())) {
                         logger.warn("{}", GlcmRange.MULTI_IMAGE_WARNING);
                         notes.add(GlcmRange.MULTI_IMAGE_WARNING);
-                        try {
+                        try (OpenedImages opened = new OpenedImages()) {
                             ApposeFiberService.getInstance().initialize(msg -> {});
                             List<PooledThreshold.ZoneRegion> regions = new ArrayList<>();
                             for (ProjectImageEntry<BufferedImage> entry : entries) {
-                                ImageData<BufferedImage> data = entry.readImageData();
+                                ImageData<BufferedImage> data = opened.openOrRead(gui, entry);
                                 regions.addAll(FiberAnalysisWorkflow.zoneRegions(
                                         paramsFor.apply(entry), data, resolveAnnotations(runParams, data)));
                             }
@@ -630,8 +618,8 @@ public final class FiberAnalysisBatchDialog {
                         ProjectImageEntry<BufferedImage> entry = entries.get(i);
                         String name = entry.getImageName();
                         logger.info("Batch [{}/{}]: {}", i + 1, entries.size(), name);
-                        try {
-                            ImageData<BufferedImage> data = openOrRead(gui, entry);
+                        try (OpenedImages opened = new OpenedImages()) {
+                            ImageData<BufferedImage> data = opened.openOrRead(gui, entry);
                             List<PathObject> annotations = resolveAnnotations(runParams, data);
                             if (annotations.isEmpty()) {
                                 logger.info("Skipping '{}': no matching annotations", name);
@@ -710,6 +698,35 @@ public final class FiberAnalysisBatchDialog {
             if (open != null && entry.equals(gui.getProject().getEntry(open))) return open;
         }
         return entry.readImageData();
+    }
+
+    /**
+     * The pixel size each image with annotations to run on would be analyzed at.
+     *
+     * @param gui     the QuPath window, or null
+     * @param params  the run's parameters
+     * @param entries the images
+     * @param ownPx   filled with each such image's pixel size in um (NaN when it has none)
+     * @return name and pixel size of each image that has annotations to run on
+     */
+    static List<PixelSizeCheck.Image> scanPixelSizes(
+            QuPathGUI gui,
+            FiberAnalysisParams params,
+            List<ProjectImageEntry<BufferedImage>> entries,
+            java.util.Map<ProjectImageEntry<BufferedImage>, Double> ownPx) {
+        List<PixelSizeCheck.Image> scales = new ArrayList<>();
+        for (ProjectImageEntry<BufferedImage> entry : entries) {
+            try (OpenedImages opened = new OpenedImages()) {
+                ImageData<BufferedImage> data = opened.openOrRead(gui, entry);
+                if (resolveAnnotations(params, data).isEmpty()) continue;
+                double px = params.useImagePixelSize() ? calibratedPixelUm(data) : params.pixelSizeOverrideUm();
+                ownPx.put(entry, px);
+                scales.add(new PixelSizeCheck.Image(entry.getImageName(), px));
+            } catch (IOException ioe) {
+                logger.error("Batch: could not read '{}': {}", entry.getImageName(), ioe.getMessage());
+            }
+        }
+        return scales;
     }
 
     /** @return the image's own pixel size, or NaN when it has none */

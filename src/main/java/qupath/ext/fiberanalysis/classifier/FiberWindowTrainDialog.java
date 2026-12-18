@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -42,6 +43,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.fiberanalysis.analysis.AnnotationClassFilter;
 import qupath.ext.fiberanalysis.analysis.HeadlessFx;
+import qupath.ext.fiberanalysis.analysis.OpenedImages;
 import qupath.ext.fiberanalysis.analysis.PooledThreshold;
 import qupath.ext.fiberanalysis.analysis.UserMessage;
 import qupath.ext.fiberanalysis.preferences.FiberAnalysisPreferences;
@@ -129,12 +131,26 @@ public final class FiberWindowTrainDialog {
     // ---------- layout ----------
 
     private VBox buildBody(Project<BufferedImage> project) {
-        imageList = new ListView<>(FXCollections.observableArrayList(collectImages(project)));
+        imageList = new ListView<>();
+        imageList.setPlaceholder(new Label("Reading the project's images..."));
         imageList.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         imageList.setPrefHeight(110);
-        for (ImageRow row : imageList.getItems()) {
-            if (row.annotationCount > 0) imageList.getSelectionModel().select(row);
-        }
+        Thread loader = new Thread(
+                () -> {
+                    List<ImageRow> rows = collectImages(project);
+                    Platform.runLater(() -> {
+                        imageList.setPlaceholder(new Label("This project has no images."));
+                        imageList.getItems().setAll(rows);
+                        for (ImageRow row : rows) {
+                            if (row.annotationCount > 0)
+                                imageList.getSelectionModel().select(row);
+                        }
+                        refreshClasses();
+                    });
+                },
+                "fiber-window-train-images");
+        loader.setDaemon(true);
+        loader.start();
         imageList.getSelectionModel().getSelectedItems().addListener((javafx.collections.ListChangeListener<ImageRow>)
                 c -> refreshClasses());
 
@@ -294,7 +310,7 @@ public final class FiberWindowTrainDialog {
         }
     }
 
-    private List<ImageRow> collectImages(Project<BufferedImage> project) {
+    private static List<ImageRow> collectImages(Project<BufferedImage> project) {
         List<ImageRow> rows = new ArrayList<>();
         for (ProjectImageEntry<BufferedImage> entry : project.getImageList()) {
             Set<String> classes = new LinkedHashSet<>();
@@ -334,13 +350,15 @@ public final class FiberWindowTrainDialog {
             tally.put(c, new int[] {0, 0});
             slidesPerClass.put(c, new LinkedHashSet<>());
         }
+        Map<ImageRow, Double> pixelSizes = pixelSizes(images);
         for (ImageRow row : images) {
             try {
+                double pxUm = pixelSizes.get(row);
                 var hierarchy = row.entry.readHierarchy();
                 for (PathObject obj : hierarchy.getAnnotationObjects()) {
                     String name = AnnotationClassFilter.displayName(obj);
                     if (!tally.containsKey(name) || obj.getROI() == null) continue;
-                    double areaUm2 = obj.getROI().getArea() * row.pixelSizeUm() * row.pixelSizeUm();
+                    double areaUm2 = obj.getROI().getArea() * pxUm * pxUm;
                     tally.get(name)[0] += (int) Math.floor(areaUm2 / (coreUm * coreUm));
                     tally.get(name)[1]++;
                     slidesPerClass.get(name).add(row.entry.getImageName());
@@ -367,7 +385,7 @@ public final class FiberWindowTrainDialog {
                     t.groups()));
         }
         sb.append('\n').append(report.summary());
-        String scale = pixelSizeProblem(images);
+        String scale = pixelSizeProblem(images, pixelSizes);
         if (scale != null) sb.append("\n\n[BLOCK] ").append(scale);
         String settings = runSettingsRefusal(SegmentationSpec.fromPreferences());
         if (settings != null) sb.append("\n\n[BLOCK] ").append(settings);
@@ -380,11 +398,11 @@ public final class FiberWindowTrainDialog {
      *
      * @return why the images cannot be trained on together, or null
      */
-    private static String pixelSizeProblem(List<ImageRow> images) {
+    private static String pixelSizeProblem(List<ImageRow> images, Map<ImageRow, Double> pixelSizes) {
         List<qupath.ext.fiberanalysis.analysis.PixelSizeCheck.Image> scales = new ArrayList<>();
         for (ImageRow r : images)
             scales.add(new qupath.ext.fiberanalysis.analysis.PixelSizeCheck.Image(
-                    r.entry.getImageName(), r.pixelSizeUm()));
+                    r.entry.getImageName(), pixelSizes.get(r)));
         var check = qupath.ext.fiberanalysis.analysis.PixelSizeCheck.of(scales, 1.0);
         if (!check.uncalibrated().isEmpty()) {
             return "No pixel size on " + String.join(", ", check.uncalibrated()) + "; window sizes are in microns."
@@ -396,6 +414,16 @@ public final class FiberWindowTrainDialog {
                     + " Apply refuses an image more than 2% off the training pixel size.";
         }
         return null;
+    }
+
+    /**
+     * @param images the images
+     * @return each image's pixel size in um (NaN when it has none), read once per image
+     */
+    private static Map<ImageRow, Double> pixelSizes(List<ImageRow> images) {
+        Map<ImageRow, Double> out = new java.util.IdentityHashMap<>();
+        for (ImageRow row : images) out.put(row, row.pixelSizeUm());
+        return out;
     }
 
     // ---------- run ----------
@@ -542,23 +570,25 @@ public final class FiberWindowTrainDialog {
             for (ImageRow row : images) {
                 if (progress.cancelled()) throw new InterruptedException("canceled");
                 progress.status("Features: " + row.entry.getImageName());
-                ImageData<BufferedImage> data = row.entry.readImageData();
-                var region = RegionRequest.createInstance(
-                        data.getServer().getPath(),
-                        1.0,
-                        0,
-                        0,
-                        data.getServer().getWidth(),
-                        data.getServer().getHeight());
-                var features = WindowClassifierWorkflow.computeFeatures(
-                        data, region, request, progress::status, progress::cancelled);
-                var labels = WindowClassifierWorkflow.labelCores(
-                        data.getHierarchy().getAnnotationObjects().stream().toList(),
-                        settings.classes(),
-                        features,
-                        region,
-                        settings.minCorePurity());
-                contributions.add(new WindowClassifierWorkflow.TrainingContribution(features, labels, group++));
+                try (OpenedImages opened = new OpenedImages()) {
+                    ImageData<BufferedImage> data = opened.read(row.entry);
+                    var region = RegionRequest.createInstance(
+                            data.getServer().getPath(),
+                            1.0,
+                            0,
+                            0,
+                            data.getServer().getWidth(),
+                            data.getServer().getHeight());
+                    var features = WindowClassifierWorkflow.computeFeatures(
+                            data, region, request, progress::status, progress::cancelled);
+                    var labels = WindowClassifierWorkflow.labelCores(
+                            data.getHierarchy().getAnnotationObjects().stream().toList(),
+                            settings.classes(),
+                            features,
+                            region,
+                            settings.minCorePurity());
+                    contributions.add(new WindowClassifierWorkflow.TrainingContribution(features, labels, group++));
+                }
             }
 
             progress.status("Validating and fitting (the permutation null is the slow part)...");
@@ -630,8 +660,8 @@ public final class FiberWindowTrainDialog {
 
         /** @return the image's pixel size in microns, NaN when it has none or cannot be read */
         double pixelSizeUm() {
-            try {
-                var cal = entry.readImageData().getServer().getPixelCalibration();
+            try (OpenedImages opened = new OpenedImages()) {
+                var cal = opened.read(entry).getServer().getPixelCalibration();
                 return cal != null && cal.hasPixelSizeMicrons() ? cal.getAveragedPixelSizeMicrons() : Double.NaN;
             } catch (Exception ex) {
                 return Double.NaN;

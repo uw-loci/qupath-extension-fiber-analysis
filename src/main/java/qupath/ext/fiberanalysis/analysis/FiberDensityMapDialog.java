@@ -944,17 +944,15 @@ public final class FiberDensityMapDialog {
                     for (ProjectImageEntry<BufferedImage> entry : project.getImageList()) {
                         if (Thread.currentThread().isInterrupted()) return;
                         try {
-                            ImageData<BufferedImage> data = entry.readImageData();
-                            if (data == null || data.getHierarchy() == null) continue;
-                            for (qupath.lib.objects.PathObject po :
-                                    data.getHierarchy().getAnnotationObjects()) {
+                            var hierarchy = entry.readHierarchy();
+                            if (hierarchy == null) continue;
+                            for (qupath.lib.objects.PathObject po : hierarchy.getAnnotationObjects()) {
                                 qupath.lib.objects.classes.PathClass pc = po.getPathClass();
                                 if (pc != null) seen.add(pc.toString());
                                 if (po.hasROI() && po.getROI().isArea())
                                     annotationClasses.add(AnnotationClassFilter.displayName(pc));
                             }
-                            for (qupath.lib.objects.PathObject po :
-                                    data.getHierarchy().getDetectionObjects()) {
+                            for (qupath.lib.objects.PathObject po : hierarchy.getDetectionObjects()) {
                                 qupath.lib.objects.classes.PathClass pc = po.getPathClass();
                                 if (pc != null) seen.add(pc.toString());
                             }
@@ -1184,8 +1182,8 @@ public final class FiberDensityMapDialog {
     }
 
     private static ImageMeta readMeta(ProjectImageEntry<BufferedImage> entry) {
-        try {
-            ImageData<BufferedImage> data = entry.readImageData();
+        try (OpenedImages opened = new OpenedImages()) {
+            ImageData<BufferedImage> data = opened.read(entry);
             ImageServer<BufferedImage> server = data.getServer();
             ImageServerMetadata md = server.getMetadata();
             PixelCalibration cal = server.getPixelCalibration();

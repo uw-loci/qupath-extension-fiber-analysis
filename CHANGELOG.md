@@ -8,6 +8,14 @@ recorded in every result file.
 
 ### Fixed
 
+- **Images a batch, a density-map run, classifier training or the density-map dialog opened
+  from the project were never closed**, so a long project run kept every image file open until
+  QuPath quit. Each is now closed when the job is done with it; the image open in the viewer is
+  left alone. A batch now reads the open image from the viewer in all of its passes (pixel-size
+  check, shared threshold, gray range, run), not only in the last one.
+- **Train window classifier** no longer reads every project image on the interface thread when
+  the dialog opens (the list fills in when the scan finishes), and "Check training set" opens
+  each image once instead of once per annotation.
 - **An image with no pixel size was analyzed at the override value (0.5 um/px by default) even
   with "Use image pixel size" ticked**, with only a line in the log. Window size, border zone,
   sigmas and areas in um then rested on a value nobody chose. Such an image is now refused with

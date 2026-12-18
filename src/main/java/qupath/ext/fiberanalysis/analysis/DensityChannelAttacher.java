@@ -182,7 +182,7 @@ public final class DensityChannelAttacher {
         if (existing != null) {
             // Keep the objects drawn on the channels entry itself.
             entry = existing;
-            data = new ImageData<>(merged, existing.readImageData().getHierarchy(), sourceData.getImageType());
+            data = new ImageData<>(merged, existing.readHierarchy(), sourceData.getImageType());
         } else {
             entry = project.addImage(merged.getBuilder());
             entry.setImageName(source.getImageName() + " [" + label(kind, map) + "]");
