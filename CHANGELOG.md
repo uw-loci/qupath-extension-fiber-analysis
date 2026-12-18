@@ -16,6 +16,11 @@ recorded in every result file.
 - **Train window classifier** no longer reads every project image on the interface thread when
   the dialog opens (the list fills in when the scan finishes), and "Check training set" opens
   each image once instead of once per annotation.
+- **The Python worker watches QuPath itself, so it can exit when QuPath is force-killed.** The worker watched
+  its parent process, which is the pixi launcher and not QuPath, checked every 3 seconds and could
+  leave without a word. It now watches the QuPath process itself (with a check against a reused
+  process ID), checks every second, and writes `FIBER WORKER EXIT: host process N is gone` as its
+  last line. Not yet checked on Windows with a force-killed QuPath.
 - **An image with no pixel size was analyzed at the override value (0.5 um/px by default) even
   with "Use image pixel size" ticked**, with only a line in the log. Window size, border zone,
   sigmas and areas in um then rested on a value nobody chose. Such an image is now refused with

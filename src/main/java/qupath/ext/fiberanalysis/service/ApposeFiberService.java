@@ -351,7 +351,7 @@ public class ApposeFiberService {
         String initScript = "import numpy\n"
                 + "fiberlib_dir = r'" + fiberlibDir.toString().replace("'", "\\'") + "'\n"
                 + loadScript("init_fiber.py");
-        pythonService.init(initScript);
+        pythonService.init(ApposeHostWatcher.withHostWatcher(initScript, "Fiber"));
     }
 
     /**
