@@ -59,3 +59,41 @@ def test_an_ordinary_fit_is_not_logged(caplog):
         t = seg.resolve_threshold(seg.scale_to_unit(v), "otsu", 0, None, 65535.0)
     assert 400 < t * 65535 < 650
     assert not any("debris" in r.getMessage() for r in caplog.records)
+
+
+def _seg(v, method, ignore_above=0, manual=0):
+    return seg.segment_internal(
+        v, "Raw intensity", method, manual, ridge_filter="none", sigma_min=1, sigma_max=2, sigma_step=1,
+        min_fiber_area_px=0, ignore_above=ignore_above, return_threshold=True,
+    )
+
+
+def test_ignore_above_is_off_by_default():
+    assert seg.ignored_pixels(_debris_tile(), "Raw intensity", 0) is None
+
+
+def test_ignored_pixels_are_left_out_of_the_fit_and_the_mask():
+    v = _debris_tile()
+    debris = v > 5000
+    mask, cut, scale, _ = _seg(v, "otsu", ignore_above=5000)
+    assert 400 < cut * scale < 650  # the fit sees tissue and fibers only
+    assert not (mask & debris).any()
+    manual_mask, _, _, _ = _seg(v, "manual", ignore_above=5000, manual=500)
+    assert not (manual_mask & debris).any()
+
+
+def test_the_analysis_leaves_ignored_pixels_out_of_the_zone():
+    from fiberlib import pipeline
+
+    v = _debris_tile()
+    n_debris = int((v > 5000).sum())
+    common = dict(
+        seg_source="internal", seg_channel="Raw intensity", threshold_method="manual", manual_threshold=500,
+        zone_mode="whole", window_enabled=False, straightness_enabled=False, morph_enabled=False,
+        texture_enabled=False, min_fiber_area_px=0,
+    )
+    plain = pipeline.analyze(v, **common)["result"]
+    ignored = pipeline.analyze(v, ignore_above=5000, **common)["result"]
+    assert plain["zone_pixels"] - ignored["zone_pixels"] == n_debris
+    assert plain["fiber_in_zone_pixels"] - ignored["fiber_in_zone_pixels"] == n_debris
+    assert ignored["ignored_above"] == {"gray_level": 5000.0, "zone_pixels": n_debris}

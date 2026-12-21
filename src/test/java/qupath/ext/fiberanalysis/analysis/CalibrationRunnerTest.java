@@ -121,13 +121,14 @@ class CalibrationRunnerTest {
         assertThat(back.borderZoneUm).isEqualTo(20.0);
         assertThat(back.sigmaMinUm).isEqualTo(0.5);
         assertThat(back.useImagePixelSize).isTrue();
+        assertThat(back.ignoreAboveGray).isEqualTo(1); // every int in the test params is 1
 
         // And the run made from it is not refused.
         assertThat(CalibrationCheck.mismatch(
                         "test",
                         proj,
                         new CalibrationCheck.Target(
-                                "Raw intensity", "None", false, 1.0, 0.5, 3.0, 0.5, "inside", 20.0, 2.0, 0.5)))
+                                "Raw intensity", "None", false, 1.0, 1, 0.5, 3.0, 0.5, "inside", 20.0, 2.0, 0.5)))
                 .isNull();
     }
 

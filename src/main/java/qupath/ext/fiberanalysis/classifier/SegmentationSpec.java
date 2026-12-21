@@ -44,6 +44,7 @@ import qupath.ext.fiberanalysis.preferences.FiberAnalysisPreferences;
  * @param minFiberAreaUm2      objects smaller than this are dropped
  * @param invertIntensity      true for dark fibers on a light field
  * @param rollingBallRadiusUm  background-subtraction radius; 0 disables
+ * @param ignoreAboveGray      source-channel gray level above which pixels are ignored; 0 disables
  */
 public record SegmentationSpec(
         String segChannel,
@@ -57,7 +58,8 @@ public record SegmentationSpec(
         double sigmaStepUm,
         double minFiberAreaUm2,
         boolean invertIntensity,
-        double rollingBallRadiusUm)
+        double rollingBallRadiusUm,
+        int ignoreAboveGray)
         implements PooledThreshold.Settings {
 
     /**
@@ -79,6 +81,7 @@ public record SegmentationSpec(
                 sigmaStepUm,
                 invertIntensity,
                 rollingBallRadiusUm,
+                ignoreAboveGray,
                 minFiberAreaUm2,
                 pixelUm);
     }
@@ -121,7 +124,8 @@ public record SegmentationSpec(
                 FiberAnalysisPreferences.sigmaStepProperty().get(),
                 FiberAnalysisPreferences.minFiberAreaUm2Property().get(),
                 FiberAnalysisPreferences.invertIntensityProperty().get(),
-                FiberAnalysisPreferences.rollingBallRadiusUmProperty().get());
+                FiberAnalysisPreferences.rollingBallRadiusUmProperty().get(),
+                FiberAnalysisPreferences.ignoreAboveGrayProperty().get());
     }
 
     /**
@@ -178,7 +182,8 @@ public record SegmentationSpec(
                 sigmaStepUm,
                 minFiberAreaUm2,
                 invertIntensity,
-                rollingBallRadiusUm);
+                rollingBallRadiusUm,
+                ignoreAboveGray);
     }
 
     /** @return every setting by name, for the model's metadata */
@@ -196,6 +201,7 @@ public record SegmentationSpec(
         m.put("min_fiber_area_um2", minFiberAreaUm2);
         m.put("invert_intensity", invertIntensity);
         m.put("rolling_ball_radius_um", rollingBallRadiusUm);
+        m.put("ignore_above", ignoreAboveGray);
         // Ridge responses are on a fixed scale (1.0 = a full-contrast fiber).
         m.put("response_scale", "absolute");
         return m;
@@ -222,7 +228,8 @@ public record SegmentationSpec(
                 num(m, "sigma_step_um"),
                 num(m, "min_fiber_area_um2"),
                 Boolean.parseBoolean(String.valueOf(m.get("invert_intensity"))),
-                num(m, "rolling_ball_radius_um"));
+                num(m, "rolling_ball_radius_um"),
+                m.get("ignore_above") == null ? 0 : (int) num(m, "ignore_above"));
     }
 
     /**
@@ -279,6 +286,7 @@ public record SegmentationSpec(
         in.put("min_fiber_area_px", (int) Math.max(0, Math.round(minFiberAreaUm2 / (pixelSizeUm * pixelSizeUm))));
         in.put("invert_intensity", invertIntensity);
         in.put("rolling_ball_radius", (int) Math.max(0, Math.round(rollingBallRadiusUm / pixelSizeUm)));
+        in.put("ignore_above", Math.max(0, ignoreAboveGray));
         if (projectThresholdNorm != null) {
             in.put("project_threshold_norm", projectThresholdNorm);
         }
@@ -307,6 +315,8 @@ public record SegmentationSpec(
         if (ridgeFilterOn() && "manual".equalsIgnoreCase(thresholdMethod)) {
             canonical += String.format(Locale.ROOT, "|r%.6g", manualResponseThreshold);
         }
+        // Only when set, so models trained without a ceiling keep their hash.
+        if (ignoreAboveGray > 0) canonical += "|i" + ignoreAboveGray;
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             byte[] digest = md.digest(canonical.getBytes(StandardCharsets.UTF_8));

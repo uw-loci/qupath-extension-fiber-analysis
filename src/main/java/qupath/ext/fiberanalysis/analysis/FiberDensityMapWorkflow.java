@@ -711,6 +711,7 @@ public final class FiberDensityMapWorkflow {
         in.put("min_fiber_area_px", (int) Math.max(0, Math.round(spec.minFiberAreaUm2 / (pixelSizeUm * pixelSizeUm))));
         in.put("invert_intensity", spec.invertIntensity);
         in.put("rolling_ball_radius", (int) Math.max(0, Math.round(spec.rollingBallRadiusUm / pixelSizeUm)));
+        in.put("ignore_above", spec.ignoreAboveGray);
         if (spec.projectThresholdNorm != null) {
             in.put("project_threshold_norm", spec.projectThresholdNorm);
         }
@@ -1001,6 +1002,9 @@ public final class FiberDensityMapWorkflow {
         /** {@link #OUTPUT_MAP_FILE} or {@link #OUTPUT_CHANNELS}. */
         public final String outputMode;
 
+        /** Source-channel gray level above which pixels leave the map, as in the Run; 0 = off. */
+        public final int ignoreAboveGray;
+
         /** Output mode: write the map file and leave every project entry alone. */
         public static final String OUTPUT_MAP_FILE = "map file";
 
@@ -1068,6 +1072,7 @@ public final class FiberDensityMapWorkflow {
             this.minWindowCoveragePercent = 0.0;
             this.minBranchUm = FiberAnalysisPreferences.DEFAULT_MIN_BRANCH_UM;
             this.outputMode = OUTPUT_MAP_FILE;
+            this.ignoreAboveGray = 0;
         }
 
         /**
@@ -1092,7 +1097,8 @@ public final class FiberDensityMapWorkflow {
                     region,
                     minWindowCoveragePercent,
                     minBranchUm,
-                    outputMode);
+                    outputMode,
+                    ignoreAboveGray);
         }
 
         /**
@@ -1109,7 +1115,8 @@ public final class FiberDensityMapWorkflow {
                     region == null ? DensityRegion.wholeImage() : region,
                     minWindowCoveragePercent,
                     minBranchUm,
-                    outputMode);
+                    outputMode,
+                    ignoreAboveGray);
         }
 
         /**
@@ -1131,7 +1138,8 @@ public final class FiberDensityMapWorkflow {
                     region,
                     minWindowCoveragePercent,
                     minBranchUm,
-                    outputMode);
+                    outputMode,
+                    ignoreAboveGray);
         }
 
         /**
@@ -1151,7 +1159,26 @@ public final class FiberDensityMapWorkflow {
                     region,
                     minWindowCoveragePercent,
                     minBranchUm,
-                    mode);
+                    mode,
+                    ignoreAboveGray);
+        }
+
+        /**
+         * @param ignoreAboveGray the Run's source-channel gray level above which pixels are ignored (0 = off)
+         * @return a copy using it
+         */
+        public DensityMapJobSpec withIgnoreAbove(int ignoreAboveGray) {
+            return new DensityMapJobSpec(
+                    this,
+                    thresholdMethod,
+                    projectThresholdNorm,
+                    thresholdSource,
+                    fittedMethod,
+                    region,
+                    minWindowCoveragePercent,
+                    minBranchUm,
+                    outputMode,
+                    Math.max(0, ignoreAboveGray));
         }
 
         /** @return true when the run also adds each image with its map's channels as a project entry */
@@ -1168,7 +1195,8 @@ public final class FiberDensityMapWorkflow {
                 DensityRegion region,
                 double minWindowCoveragePercent,
                 double minBranchUm,
-                String outputMode) {
+                String outputMode,
+                int ignoreAboveGray) {
             this.windowSizeUm = o.windowSizeUm;
             this.windowOverlapPercent = o.windowOverlapPercent;
             this.segChannel = o.segChannel;
@@ -1196,6 +1224,7 @@ public final class FiberDensityMapWorkflow {
             this.minWindowCoveragePercent = minWindowCoveragePercent;
             this.minBranchUm = minBranchUm;
             this.outputMode = outputMode;
+            this.ignoreAboveGray = ignoreAboveGray;
         }
 
         /** @return these settings as the pooled-threshold step reads them */
@@ -1241,6 +1270,11 @@ public final class FiberDensityMapWorkflow {
                 public double rollingBallRadiusUm() {
                     return o.rollingBallRadiusUm;
                 }
+
+                @Override
+                public int ignoreAboveGray() {
+                    return o.ignoreAboveGray;
+                }
             };
         }
 
@@ -1260,6 +1294,7 @@ public final class FiberDensityMapWorkflow {
             m.put("minFiberAreaUm2", minFiberAreaUm2);
             m.put("invertIntensity", invertIntensity);
             m.put("rollingBallRadiusUm", rollingBallRadiusUm);
+            m.put("ignoreAboveGray", ignoreAboveGray);
             m.put("projectThresholdNorm", projectThresholdNorm);
             m.put("smoothInterpolation", smoothInterpolation);
             m.put("densityMode", densityMode);
@@ -1349,7 +1384,8 @@ public final class FiberDensityMapWorkflow {
             // A params file written before these were recorded made its map with no coverage
             // gate, a 2 um branch cut and no channels entry; replay it the same way.
             spec = spec.withRunWindowRules(jdouble(p, "minWindowCoveragePercent", 0.0), jdouble(p, "minBranchUm", 2.0))
-                    .withOutputMode(jstring(p, "outputMode", OUTPUT_MAP_FILE));
+                    .withOutputMode(jstring(p, "outputMode", OUTPUT_MAP_FILE))
+                    .withIgnoreAbove(jint(p, "ignoreAboveGray", 0));
             // A pooled run-wide threshold is replayed at the value it had, not
             // re-pooled, so a re-run reproduces the original map.
             String source = jstring(p, "thresholdSource", null);

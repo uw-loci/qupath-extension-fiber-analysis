@@ -23,14 +23,14 @@ import qupath.ext.fiberanalysis.analysis.FiberAnalysisParams;
 class FiberAnalysisParamsTest {
 
     /**
-     * 65 components (glcmHeatmapProp was removed), the last added being glcmRangeMethod (how the GLCM gray
-     * range is chosen). If this fails after a deliberate change,
+     * 66 components (glcmHeatmapProp was removed), the last added being ignoreAboveGray (pixels above a
+     * fixed gray level leave the analysis). If this fails after a deliberate change,
      * update both this test and 02_ui_design.md.
      */
     @Test
     void recordHasExpectedComponentCount() {
         RecordComponent[] components = FiberAnalysisParams.class.getRecordComponents();
-        assertThat(components).hasSize(65);
+        assertThat(components).hasSize(66);
     }
 
     @Test

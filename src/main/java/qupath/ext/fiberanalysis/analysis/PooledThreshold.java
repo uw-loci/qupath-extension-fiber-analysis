@@ -364,6 +364,7 @@ public final class PooledThreshold {
         in.put("sigma_step", spec.sigmaStepUm() / medianPx);
         in.put("invert_intensity", spec.invertIntensity());
         in.put("rolling_ball_radius", (int) Math.max(0, Math.round(spec.rollingBallRadiusUm() / medianPx)));
+        in.put("ignore_above", Math.max(0, spec.ignoreAboveGray()));
         in.put("method", method(spec.thresholdMethod()));
         Task task;
         try {
@@ -417,6 +418,9 @@ public final class PooledThreshold {
         boolean invertIntensity();
 
         double rollingBallRadiusUm();
+
+        /** @return source-channel gray level above which pixels leave the fit; 0 = off */
+        int ignoreAboveGray();
     }
 
     /** @return true when the method is resolved per region and must be pooled instead */

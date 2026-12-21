@@ -161,6 +161,7 @@ reference. Sections 4-6 start collapsed.
 | Min fiber area (um2) | 2. Fiber segmentation | 1.0 | um2 | Connected components smaller than this are removed. Internal segmenter only: an existing fiber mask is used as given. |
 | Invert intensity (DAB / dark-fiber-on-bright) | 2. Fiber segmentation | unchecked | -- | Flip bright and dark before thresholding. Tick it when fibers are darker than the background (DAB, trichrome blue). |
 | Rolling-ball radius (um) | 2. Fiber segmentation | 0.0 | um | Background subtraction (morphological top-hat) before thresholding; 0 turns it off. |
+| Ignore above | 2. Fiber segmentation | 0 (off) | gray level | Pixels brighter than this source-channel gray level (debris, dust, folds, saturated spots) are never fiber, leave the analysis zone, and stay out of Otsu / Triangle fits, calibrations, texture and density-map signal. One fixed value for every image, in the same units as Manual threshold; 0 turns it off. |
 | Preview segmentation... | 2. Fiber segmentation | -- | -- | Button: segments a small square around the viewer center with the current settings and shows the mask. |
 | Mask source | 2. Fiber segmentation | Pixel classifier | -- | With `Use existing fiber mask`: `Pixel classifier`, `Object class` or `File on disk`. |
 | Classifier name | 2. Fiber segmentation | first in the project | -- | A pixel classifier saved in the project. It runs on each region at its own resolution. |
@@ -427,6 +428,7 @@ maps can share it through **Project Otsu (calibrated)**. Its settings:
 | Ridge filter | the loaded params.json's | Must match the run's, or the run refuses the calibration. |
 | Invert intensity (DAB / dark-fiber-on-bright) | the loaded params.json's | Tick for stains where fibers are darker than background. |
 | Rolling-ball radius (um) | the loaded params.json's | Background subtraction before the fit. |
+| Ignore above | the loaded params.json's (shown read-only) | Pixels above it stay out of the fit; a run refuses a calibration fitted with another value. |
 | Border zone width (um) | the loaded params.json's | Zone width the samples are taken from. |
 
 Zone mode, analysis downsample, the ridge-filter sigmas and the

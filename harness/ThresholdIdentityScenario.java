@@ -119,7 +119,7 @@ public final class ThresholdIdentityScenario {
                         ThresholdIdentity.META_ANNOTATIONS,
                         ThresholdIdentity.of(
                                         "Otsu", 128, 0.1, 0.0962, "pooled over 1 annotation(s) on 1 image(s), run old",
-                                        "Raw intensity", "None", 1, 4, 1, false, 0, 1, 1)
+                                        "Raw intensity", "None", 1, 4, 1, false, 0, 0, 1, 1)
                                 .label());
         project.syncChanges();
 

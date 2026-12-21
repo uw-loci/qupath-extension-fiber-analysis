@@ -46,6 +46,7 @@ _FORWARD = [
     "min_fiber_area_px",
     "invert_intensity",
     "rolling_ball_radius",
+    "ignore_above",
     "project_threshold_norm",
     "existing_mask_path",
     "existing_mask_full_w",

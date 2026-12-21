@@ -34,6 +34,7 @@ public final class CalibrationCheck {
      * @param ridgeFilter        ridge filter ("None" for none)
      * @param invert             invert-intensity setting
      * @param rollingBallUm      rolling-ball radius, microns
+     * @param ignoreAboveGray    gray level above which pixels leave the fit; 0 = off
      * @param sigmaMinUm         smallest ridge sigma, microns
      * @param sigmaMaxUm         largest ridge sigma, microns
      * @param sigmaStepUm        ridge sigma step, microns
@@ -47,6 +48,7 @@ public final class CalibrationCheck {
             String ridgeFilter,
             boolean invert,
             double rollingBallUm,
+            int ignoreAboveGray,
             double sigmaMinUm,
             double sigmaMaxUm,
             double sigmaStepUm,
@@ -66,6 +68,7 @@ public final class CalibrationCheck {
                     p.ridgeFilter(),
                     p.invertIntensity(),
                     p.rollingBallRadiusUm(),
+                    Math.max(0, p.ignoreAboveGray()),
                     p.sigmaMinUm(),
                     p.sigmaMaxUm(),
                     p.sigmaStepUm(),
@@ -81,6 +84,7 @@ public final class CalibrationCheck {
                 String ridgeFilter,
                 boolean invert,
                 double rollingBallUm,
+                int ignoreAboveGray,
                 double sigmaMinUm,
                 double sigmaMaxUm,
                 double sigmaStepUm) {
@@ -89,6 +93,7 @@ public final class CalibrationCheck {
                     ridgeFilter,
                     invert,
                     rollingBallUm,
+                    ignoreAboveGray,
                     sigmaMinUm,
                     sigmaMaxUm,
                     sigmaStepUm,
@@ -137,6 +142,10 @@ public final class CalibrationCheck {
             diffs.add(t.invert() ? "intensity not inverted" : "intensity inverted");
         if (cp.has("rolling_ball_radius_um") && differs(num(cp, "rolling_ball_radius_um"), t.rollingBallUm()))
             diffs.add("rolling ball " + num(cp, "rolling_ball_radius_um") + " um");
+        // A calibration made before the ceiling existed had none (0).
+        int calIgnore = cp.has("ignore_above") ? cp.get("ignore_above").getAsInt() : 0;
+        if (calIgnore != t.ignoreAboveGray())
+            diffs.add(calIgnore > 0 ? "pixels above " + calIgnore + " ignored" : "no pixels ignored");
         if (ridgeOn && calRidge.equalsIgnoreCase(ridgeFilter)) {
             if (Double.isNaN(num(cp, "sigma_min_um"))
                     || Double.isNaN(num(cp, "sigma_max_um"))

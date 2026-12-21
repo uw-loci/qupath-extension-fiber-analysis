@@ -13,7 +13,7 @@ Inputs (Appose task.inputs, set as script globals):
     method              a name from texture.RANGE_METHODS
     seg_channel, threshold_method, manual_threshold, manual_response_threshold,
     project_threshold_norm, ridge_filter, sigma_min_um, sigma_max_um,
-    sigma_step_um, min_fiber_area_um2, invert_intensity, rolling_ball_um
+    sigma_step_um, min_fiber_area_um2, invert_intensity, rolling_ball_um, ignore_above
 
 Outputs:
     task.outputs['result_json'] -- JSON string:
@@ -68,6 +68,7 @@ try:
             invert_intensity=bool(_opt("invert_intensity", False)),
             rolling_ball_radius=int(round(float(_opt("rolling_ball_um", 0.0)) / px)),
             project_threshold_norm=None if pthr is None else float(pthr),
+            ignore_above=float(_opt("ignore_above", 0) or 0),
         )
         if i < len(masks) and masks[i]:
             zone = np.asarray(Image.open(masks[i]))

@@ -73,6 +73,7 @@ public record ThresholdIdentity(
      * @param sigmaStepUm          ridge sigma step
      * @param invert               intensity inverted
      * @param rollingBallUm        rolling-ball radius, 0 for none
+     * @param ignoreAboveGray      gray level above which pixels are ignored, 0 for none
      * @param minFiberAreaUm2      smallest fiber kept
      * @param pixelUm              analysed pixel size, NaN if unknown
      * @return the identity
@@ -90,12 +91,21 @@ public record ThresholdIdentity(
             double sigmaStepUm,
             boolean invert,
             double rollingBallUm,
+            int ignoreAboveGray,
             double minFiberAreaUm2,
             double pixelUm) {
         boolean ridge = ridgeOn(ridgeFilter);
         String m = thresholdMethod == null ? "" : thresholdMethod.trim().toLowerCase(Locale.ROOT);
         String settings = fingerprint(
-                channel, ridgeFilter, sigmaMinUm, sigmaMaxUm, sigmaStepUm, invert, rollingBallUm, minFiberAreaUm2);
+                channel,
+                ridgeFilter,
+                sigmaMinUm,
+                sigmaMaxUm,
+                sigmaStepUm,
+                invert,
+                rollingBallUm,
+                ignoreAboveGray,
+                minFiberAreaUm2);
         String unit = ridge ? "response" : "";
         if ("manual".equals(m)) {
             return ridge
@@ -132,6 +142,7 @@ public record ThresholdIdentity(
                 p.sigmaStepUm(),
                 p.invertIntensity(),
                 p.rollingBallRadiusUm(),
+                p.ignoreAboveGray(),
                 p.minFiberAreaUm2(),
                 pixelUm);
     }
@@ -155,6 +166,7 @@ public record ThresholdIdentity(
                 s.sigmaStepUm,
                 s.invertIntensity,
                 s.rollingBallRadiusUm,
+                s.ignoreAboveGray,
                 s.minFiberAreaUm2,
                 pixelUm);
     }
@@ -333,17 +345,20 @@ public record ThresholdIdentity(
             double sigmaStepUm,
             boolean invert,
             double rollingBallUm,
+            int ignoreAboveGray,
             double minFiberAreaUm2) {
         boolean ridge = ridgeOn(ridgeFilter);
-        String canon = String.format(
-                Locale.ROOT,
-                "channel=%s;ridge=%s;sigmas=%s;invert=%b;rb=%.6g;minarea=%.6g",
-                channel == null ? "" : SourceChannel.offered(channel.trim()),
-                ridge ? ridgeFilter.trim().toLowerCase(Locale.ROOT) : "none",
-                ridge ? String.format(Locale.ROOT, "%.6g,%.6g,%.6g", sigmaMinUm, sigmaMaxUm, sigmaStepUm) : "",
-                invert,
-                rollingBallUm,
-                minFiberAreaUm2);
+        // The ceiling joins the text only when set, so every fingerprint made without one is unchanged.
+        String canon = (ignoreAboveGray > 0 ? "ignore=" + ignoreAboveGray + ";" : "")
+                + String.format(
+                        Locale.ROOT,
+                        "channel=%s;ridge=%s;sigmas=%s;invert=%b;rb=%.6g;minarea=%.6g",
+                        channel == null ? "" : SourceChannel.offered(channel.trim()),
+                        ridge ? ridgeFilter.trim().toLowerCase(Locale.ROOT) : "none",
+                        ridge ? String.format(Locale.ROOT, "%.6g,%.6g,%.6g", sigmaMinUm, sigmaMaxUm, sigmaStepUm) : "",
+                        invert,
+                        rollingBallUm,
+                        minFiberAreaUm2);
         try {
             byte[] h = MessageDigest.getInstance("SHA-256").digest(canon.getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder();

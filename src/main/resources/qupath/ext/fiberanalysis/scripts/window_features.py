@@ -25,7 +25,7 @@ Inputs (Appose injected as variables):
   Segmentation (identical to density_tile.py)
     seg_channel, threshold_method, manual_threshold, project_threshold_norm,
     ridge_filter, sigma_min, sigma_max, sigma_step, min_fiber_area_px,
-    invert_intensity, rolling_ball_radius
+    invert_intensity, rolling_ball_radius, ignore_above (gray level; 0 = off)
 
   Window grid
     pixel_size_um          : float
@@ -112,6 +112,7 @@ try:
     min_area = int(min_fiber_area_px)
     invert = bool(opt_get("invert_intensity", False))
     rolling_ball = int(opt_get("rolling_ball_radius", 0))
+    ignore_above = float(opt_get("ignore_above", 0) or 0)
     project_thr_norm = opt_get("project_threshold_norm", None)
     if project_thr_norm is not None:
         try:
@@ -146,6 +147,7 @@ try:
         invert_intensity=invert,
         rolling_ball_radius=rolling_ball,
         project_threshold_norm=project_thr_norm,
+        ignore_above=ignore_above,
     )
 
     # Intensity plane: the SAME channel the segmentation was taken on,
@@ -180,6 +182,7 @@ try:
         tensor_sigma=tensor_sig,
         grad_sigma=grad_sig,
         crop=crop,
+        ignored=seg.ignored_pixels(image_rgb, seg_chan, ignore_above),
     )
 
     grid_h, grid_w = meta["grid_shape"]

@@ -84,6 +84,9 @@ public class FiberAnalysisPreferences {
     public static final boolean DEFAULT_INVERT_INTENSITY = false;
     // Rolling-ball radius in microns; 0 disables.
     public static final double DEFAULT_ROLLING_BALL_RADIUS_UM = 0.0;
+    /** 0 = off: there is no preset gray level, the user sets one. */
+    public static final int DEFAULT_IGNORE_ABOVE_GRAY = 0;
+
     public static final String DEFAULT_MASK_SOURCE = "Pixel classifier";
     public static final String DEFAULT_CLASSIFIER_NAME = "";
     public static final String DEFAULT_OBJECT_CLASS = "";
@@ -179,6 +182,7 @@ public class FiberAnalysisPreferences {
     private static StringProperty projectCalibrationName;
     private static BooleanProperty invertIntensity;
     private static DoubleProperty rollingBallRadiusUm;
+    private static IntegerProperty ignoreAboveGray;
     private static StringProperty maskSource;
     private static StringProperty classifierName;
     private static StringProperty objectClass;
@@ -278,6 +282,7 @@ public class FiberAnalysisPreferences {
         invertIntensity = PathPrefs.createPersistentPreference(PREFIX + "invertIntensity", DEFAULT_INVERT_INTENSITY);
         rollingBallRadiusUm =
                 PathPrefs.createPersistentPreference(PREFIX + "rollingBallRadiusUm", DEFAULT_ROLLING_BALL_RADIUS_UM);
+        ignoreAboveGray = PathPrefs.createPersistentPreference(PREFIX + "ignoreAboveGray", DEFAULT_IGNORE_ABOVE_GRAY);
         maskSource = PathPrefs.createPersistentPreference(PREFIX + "maskSource", DEFAULT_MASK_SOURCE);
         classifierName = PathPrefs.createPersistentPreference(PREFIX + "classifierName", DEFAULT_CLASSIFIER_NAME);
         objectClass = PathPrefs.createPersistentPreference(PREFIX + "objectClass", DEFAULT_OBJECT_CLASS);
@@ -433,6 +438,11 @@ public class FiberAnalysisPreferences {
 
     public static DoubleProperty rollingBallRadiusUmProperty() {
         return rollingBallRadiusUm;
+    }
+
+    /** @return the source-channel gray level above which pixels leave the analysis; 0 = off */
+    public static IntegerProperty ignoreAboveGrayProperty() {
+        return ignoreAboveGray;
     }
 
     public static StringProperty classifierNameProperty() {

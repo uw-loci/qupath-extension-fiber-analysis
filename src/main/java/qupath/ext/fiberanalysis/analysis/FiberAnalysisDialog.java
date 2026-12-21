@@ -124,6 +124,8 @@ public final class FiberAnalysisDialog {
     private ComboBox<String> calibrationCombo;
     private CheckBox invertIntensityCheck;
     private Spinner<Double> rollingBallSpinner;
+    private Spinner<Integer> ignoreAboveSpinner;
+    private Label ignoreAboveLabel;
     private ToggleGroup maskSourceGroup;
     private RadioButton maskSourceClassifierRadio;
     private RadioButton maskSourceObjectClassRadio;
@@ -442,6 +444,13 @@ public final class FiberAnalysisDialog {
         }
         if (manualThreshLabel != null) {
             manualThreshLabel.setText(ridgeFilterOn() ? "Response cutoff (0-1):" : "Manual threshold (0-" + max + "):");
+        }
+        if (ignoreAboveSpinner != null) {
+            var ignore = (SpinnerValueFactory.IntegerSpinnerValueFactory) ignoreAboveSpinner.getValueFactory();
+            ignore.setMax(max);
+            if (ignoreAboveSpinner.getValue() != null && ignoreAboveSpinner.getValue() > max) ignore.setValue(max);
+            ignoreAboveLabel.setText("Ignore above (0 = off):");
+            ignoreAboveLabel.setAccessibleText("Ignore pixels above this gray level, 0 to " + max + "; 0 turns it off");
         }
     }
 
@@ -1028,6 +1037,25 @@ public final class FiberAnalysisDialog {
         internalGrid.add(rollingBallSpinner, 1, row);
         row++;
 
+        ignoreAboveLabel = new Label("Ignore above (0 = off):");
+        ignoreAboveSpinner = new Spinner<>(new SpinnerValueFactory.IntegerSpinnerValueFactory(
+                0,
+                sourceFullScale(),
+                FiberAnalysisPreferences.ignoreAboveGrayProperty().get(),
+                1));
+        ignoreAboveSpinner.setEditable(true);
+        applyTooltip(
+                ignoreAboveSpinner,
+                "Pixels brighter than this gray level (debris, dust, folds, saturated spots far above the"
+                        + " collagen) are left out: they are never fiber, they leave the analysis zone, and they"
+                        + " do not enter an Otsu or Triangle fit, texture or signal density. In the source"
+                        + " channel's own gray levels (0 to the image's full scale), like Manual threshold,"
+                        + " and the same value for every image. 0 turns it off.");
+        internalGrid.add(ignoreAboveLabel, 0, row);
+        internalGrid.add(ignoreAboveSpinner, 1, row);
+        row++;
+        refreshManualThresholdRange();
+
         content.getChildren().add(internalGrid);
 
         // Preview button -- opens a live segmentation preview window that
@@ -1058,6 +1086,7 @@ public final class FiberAnalysisDialog {
                         minFiberAreaSpinner.valueProperty(),
                         invertIntensityCheck.selectedProperty(),
                         rollingBallSpinner.valueProperty(),
+                        ignoreAboveSpinner.valueProperty(),
                         calibrationCombo.valueProperty(),
                         borderZoneSpinner.valueProperty(),
                         zoneModeGroup.selectedToggleProperty(),
@@ -1075,6 +1104,7 @@ public final class FiberAnalysisDialog {
                 ridgeFilterCombo.valueProperty(),
                 invertIntensityCheck.selectedProperty(),
                 rollingBallSpinner.valueProperty(),
+                ignoreAboveSpinner.valueProperty(),
                 sigmaMinSpinner.valueProperty(),
                 sigmaMaxSpinner.valueProperty(),
                 sigmaStepSpinner.valueProperty(),
@@ -1969,6 +1999,7 @@ public final class FiberAnalysisDialog {
                 calibrationCombo.getValue() == null ? "" : calibrationCombo.getValue(),
                 invertIntensityCheck.isSelected(),
                 rollingBallSpinner.getValue(),
+                ignoreAboveSpinner.getValue(),
                 selectedMaskSourceValue(),
                 nullIfPlaceholder(classifierNameCombo.getValue()),
                 nullIfPlaceholder(objectClassCombo.getValue()),
@@ -2053,6 +2084,7 @@ public final class FiberAnalysisDialog {
                 .set(calibrationCombo.getValue() == null ? "" : calibrationCombo.getValue());
         FiberAnalysisPreferences.invertIntensityProperty().set(invertIntensityCheck.isSelected());
         FiberAnalysisPreferences.rollingBallRadiusUmProperty().set(rollingBallSpinner.getValue());
+        FiberAnalysisPreferences.ignoreAboveGrayProperty().set(ignoreAboveSpinner.getValue());
         FiberAnalysisPreferences.maskSourceProperty().set(selectedMaskSourceValue());
         FiberAnalysisPreferences.classifierNameProperty().set(emptyIfNull(classifierNameCombo.getValue()));
         FiberAnalysisPreferences.objectClassProperty().set(emptyIfNull(objectClassCombo.getValue()));

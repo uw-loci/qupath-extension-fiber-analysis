@@ -97,6 +97,9 @@ public final class FiberCalibrationRunner {
         public double sigmaStepUm = 1.0;
         public boolean invertIntensity = false;
         public double rollingBallRadiusUm = 0.0;
+        /** Source-channel gray level above which pixels leave the fit; 0 = off. */
+        public int ignoreAboveGray = 0;
+
         public double borderZoneUm = 50.0;
         /** The run's zone mode: "whole", "inside", "outside" or "both". */
         public String zoneMode = "outside";
@@ -131,6 +134,7 @@ public final class FiberCalibrationRunner {
             cfg.sigmaStepUm = p.sigmaStepUm();
             cfg.invertIntensity = p.invertIntensity();
             cfg.rollingBallRadiusUm = p.rollingBallRadiusUm();
+            cfg.ignoreAboveGray = Math.max(0, p.ignoreAboveGray());
             cfg.borderZoneUm = p.borderZoneUm();
             cfg.zoneMode = p.zoneMode();
             cfg.analysisDownsample = Math.max(1.0, p.analysisDownsample());
@@ -177,6 +181,9 @@ public final class FiberCalibrationRunner {
                     ? cp.get("invert_intensity").getAsBoolean()
                     : add(missing, "invert_intensity", false);
             cfg.rollingBallRadiusUm = num(cp, "rolling_ball_radius_um", cfg.rollingBallRadiusUm, missing);
+            // Calibrations made before the ceiling existed had none.
+            cfg.ignoreAboveGray =
+                    cp.has("ignore_above") ? cp.get("ignore_above").getAsInt() : 0;
             cfg.borderZoneUm = num(cp, "border_zone_um", cfg.borderZoneUm, missing);
             cfg.zoneMode = str(cp, "zone_mode", cfg.zoneMode, missing);
             cfg.analysisDownsample = num(cp, "analysis_downsample", cfg.analysisDownsample, missing);
@@ -499,6 +506,7 @@ public final class FiberCalibrationRunner {
         params.put("sigma_step_um", cfg.sigmaStepUm);
         params.put("invert_intensity", cfg.invertIntensity);
         params.put("rolling_ball_radius_um", cfg.rollingBallRadiusUm);
+        params.put("ignore_above", cfg.ignoreAboveGray);
         params.put("pixel_sizes_um", new ArrayList<>(pixelSizes));
         params.put("analysis_downsample", ds);
         params.put("use_image_pixel_size", cfg.useImagePixelSize);
@@ -581,6 +589,7 @@ public final class FiberCalibrationRunner {
         m.put("sigmaStepUm", cfg.sigmaStepUm);
         m.put("invertIntensity", cfg.invertIntensity);
         m.put("rollingBallRadiusUm", cfg.rollingBallRadiusUm);
+        m.put("ignoreAboveGray", cfg.ignoreAboveGray);
         m.put("zoneMode", cfg.zoneMode);
         m.put("borderZoneUm", cfg.borderZoneUm);
         m.put("analysisDownsample", Math.max(1.0, cfg.analysisDownsample));
@@ -658,6 +667,11 @@ public final class FiberCalibrationRunner {
             @Override
             public double rollingBallRadiusUm() {
                 return cfg.rollingBallRadiusUm;
+            }
+
+            @Override
+            public int ignoreAboveGray() {
+                return cfg.ignoreAboveGray;
             }
         };
     }

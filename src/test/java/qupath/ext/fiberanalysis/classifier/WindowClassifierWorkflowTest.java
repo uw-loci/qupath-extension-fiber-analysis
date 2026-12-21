@@ -23,7 +23,7 @@ import qupath.lib.roi.ROIs;
 class WindowClassifierWorkflowTest {
 
     private static SegmentationSpec spec(String method, Double norm) {
-        return new SegmentationSpec("Raw intensity", method, 128, 0.1, norm, "none", 1.0, 4.0, 0.5, 2.0, false, 0);
+        return new SegmentationSpec("Raw intensity", method, 128, 0.1, norm, "none", 1.0, 4.0, 0.5, 2.0, false, 0, 0);
     }
 
     @Test

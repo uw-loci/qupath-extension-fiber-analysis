@@ -378,8 +378,13 @@ def segment_internal(
     fit_mask=None,
     manual_response_threshold=0.1,
     return_threshold=False,
+    ignore_above=0,
 ):
     """Internal fiber segmenter. See module docstring for parameters.
+
+    ``ignore_above`` is a gray level of the source channel (0 = off): pixels above
+    it are left out of an Otsu / Triangle fit and are never fiber (see
+    :func:`ignored_pixels`).
 
     ``return_threshold`` returns ``(mask, cut, full_scale, peak)`` instead of
     the mask: the resolved cut on the thresholded scalar's scale, the divisor
@@ -407,6 +412,10 @@ def segment_internal(
     region is rescaled to its own range, so Manual, calibrated and pooled
     thresholds mean the same thing in every region and image.
     """
+    ignored = ignored_pixels(image, channel, ignore_above)
+    if ignored is not None:
+        keep = ~ignored
+        fit_mask = keep if fit_mask is None else (np.asarray(fit_mask, dtype=bool) & keep)
     scalar = pick_channel(image, channel)
     # Ridge polarity: when invert_intensity is True we're segmenting a DAB-
     # style image (dark fibers on bright background), which is exactly when
@@ -441,11 +450,34 @@ def segment_internal(
         fit_mask=fit_mask,
     )
     mask = skmorph.binary_closing(normed >= cut, footprint=skmorph.disk(1))
+    if ignored is not None:
+        mask &= ~ignored
     if min_fiber_area_px > 0:
         mask = skmorph.remove_small_objects(mask, min_size=int(min_fiber_area_px))
     if return_threshold:
         return mask.astype(bool), cut, float(manual_full_scale), float(normed.max())
     return mask.astype(bool)
+
+
+def ignored_pixels(image, channel, ignore_above):
+    """Pixels to leave out of the analysis: brighter than a fixed gray level.
+
+    For debris, dust, folds or saturated spots far above the collagen. The level
+    is one fixed number the user sets, in the source channel's own gray levels
+    (like a Manual threshold), never fitted per image.
+
+    Args:
+        image:        the source array as loaded.
+        channel:      the source channel choice.
+        ignore_above: gray level; 0 or None turns this off.
+
+    Returns:
+        (H, W) bool of pixels above the level, or None when off.
+    """
+    if not ignore_above or float(ignore_above) <= 0:
+        return None
+    gray = pick_channel(image, channel) * np.float32(full_scale(image))
+    return gray > np.float32(ignore_above)
 
 
 def load_existing_mask(path, image_shape, crop=None):

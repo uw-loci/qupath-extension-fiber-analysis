@@ -52,6 +52,7 @@ Inputs (Appose 0.10+ injected as variables):
     min_fiber_area_px        : int
     invert_intensity         : bool
     rolling_ball_radius      : int  (pixels; 0 disables)
+    ignore_above             : float (gray level of the source channel; 0 disables)
 
   Window grid (Java sizes both with TileGrid.windowPx / stridePx, the same
   half-even rounding the Run uses, so the two sides cannot disagree)
@@ -117,6 +118,7 @@ def _run_window_mode(
     fiber_angles,
     signal,
     tensor,
+    keep,
     window_px,
     stride_px,
     px_um,
@@ -140,12 +142,20 @@ def _run_window_mode(
     # one clamped window at the far edge; compute_windows does not, so slice.
     pooler = wfeat_mod.BoxPooler(fiber_mask.shape, window_px, stride_px)
     area = float(window_px * window_px)
-    signal_density = (pooler.pool(signal) / area)[:Hw, :Ww]
+    if keep is None:
+        signal_density = (pooler.pool(signal) / area)[:Hw, :Ww]
+        n_kept = area
+    else:
+        # Ignored pixels (above the user's ceiling) leave the mean; signal and
+        # tensor arrive already zeroed there.
+        n_kept = pooler.pool(keep)[:Hw, :Ww]
+        signal_density = np.full((Hw, Ww), np.nan)
+        np.divide(pooler.pool(signal)[:Hw, :Ww], n_kept, out=signal_density, where=n_kept > 0)
     intensity_coherence = inten_mod.coherence(
         pooler.pool(tensor["jxx"])[:Hw, :Ww],
         pooler.pool(tensor["jyy"])[:Hw, :Ww],
         pooler.pool(tensor["jxy"])[:Hw, :Ww],
-        n=area,
+        n=n_kept,
     )
 
     n_pix = grid["n_pixels"]
@@ -256,6 +266,7 @@ def _run_pixel_mode(
     fiber_angles,
     signal,
     tensor,
+    keep,
     window_px,
     px_um,
     crop,
@@ -306,12 +317,16 @@ def _run_pixel_mode(
     )
     order_parameter = np.where(valid, np.hypot(cos_norm, sin_norm), np.nan)
 
-    signal_density = sample(_box_mean(signal, window_px))
-    intensity_coherence = inten_mod.coherence(
-        sample(_box_mean(tensor["jxx"], window_px)),
-        sample(_box_mean(tensor["jyy"], window_px)),
-        sample(_box_mean(tensor["jxy"], window_px)),
-    )
+    # Ignored pixels (above the user's ceiling) leave the means; signal and
+    # tensor arrive already zeroed there, so divide by the kept share.
+    kept = 1.0 if keep is None else sample(_box_mean(keep, window_px))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        signal_density = np.where(kept > 0, sample(_box_mean(signal, window_px)) / kept, np.nan)
+        intensity_coherence = inten_mod.coherence(
+            sample(_box_mean(tensor["jxx"], window_px)) / kept,
+            sample(_box_mean(tensor["jyy"], window_px)) / kept,
+            sample(_box_mean(tensor["jxy"], window_px)) / kept,
+        )
 
     out_h, out_w = len(rows), len(cols)
     ridge_count = np.full((out_h, out_w), np.nan, dtype=np.float64)
@@ -386,6 +401,7 @@ try:
     min_area = int(min_fiber_area_px)
     invert = bool(opt_get("invert_intensity", False))
     rolling_ball = int(opt_get("rolling_ball_radius", 0))
+    ignore_above = float(opt_get("ignore_above", 0) or 0)
     project_thr_norm = opt_get("project_threshold_norm", None)
     if project_thr_norm is not None:
         try:
@@ -425,6 +441,7 @@ try:
         invert_intensity=invert,
         rolling_ball_radius=rolling_ball,
         project_threshold_norm=project_thr_norm,
+        ignore_above=ignore_above,
     )
 
     # ---- Skeleton + per-pixel orientation ----
@@ -434,6 +451,13 @@ try:
     grad_sigma = float(opt_get("grad_sigma", inten.DEFAULT_GRAD_SIGMA))
     signal = inten.signal_scalar(image_rgb, seg_chan, invert, rolling_ball)
     tensor = inten.tensor_planes(signal, grad_sigma)
+    # Pixels above the user's fixed ceiling (debris) leave the threshold-free channels too.
+    ignored = seg.ignored_pixels(image_rgb, seg_chan, ignore_above)
+    keep = None
+    if ignored is not None:
+        keep = (~ignored).astype(np.float64)
+        signal = signal * keep
+        tensor = {k: v * keep for k, v in tensor.items()}
 
     # ---- The tile's core inside the halo-padded read ----
     ih, iw = fiber_mask.shape
@@ -453,6 +477,7 @@ try:
             fiber_angles,
             signal,
             tensor,
+            keep,
             window_px,
             px_um,
             (cx, cy, cw, ch),
@@ -471,6 +496,7 @@ try:
             fiber_angles[core],
             signal[core],
             {k: v[core] for k, v in tensor.items()},
+            None if keep is None else keep[core],
             window_px,
             stride_px,
             px_um,

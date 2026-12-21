@@ -133,3 +133,14 @@ def test_micron_settings_are_converted_per_region(tmp_path):
     b = _run(tmp_path / "b", [ims[1]], rolling_ball_radius=8)
     pooled = np.array(a["histogram_counts"]) + np.array(b["histogram_counts"])
     assert per_region["histogram_counts"] == pooled.tolist()
+
+
+def test_pixels_above_the_ceiling_never_enter_the_pooled_fit(tmp_path):
+    ims = [_bimodal16(s) for s in range(3)]
+    clean = _run(tmp_path, ims)["threshold_normalised"] * 65535
+    dirty = [im.copy() for im in ims]
+    dirty[0][:2, :] = np.linspace(40000, 60000, dirty[0].shape[1]).astype(np.uint16)  # debris rows
+    captured = _run(tmp_path, dirty)["threshold_normalised"] * 65535
+    ignored = _run(tmp_path, dirty, ignore_above=20000)["threshold_normalised"] * 65535
+    assert captured > clean + 500  # the debris moved the fit
+    assert ignored == pytest.approx(clean, abs=65535 / 4096)  # the ceiling took it back out

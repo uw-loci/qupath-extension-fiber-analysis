@@ -294,13 +294,15 @@ public final class FiberCalibrationDialog {
                 : PixelSizeCheck.um(p.pixelSizeOverrideUm()) + " um/px for every image";
         return String.format(
                 Locale.ROOT,
-                "Zone mode: %s\nAnalysis downsample: %s\nRidge sigmas: %s-%s um, step %s um\nPixel size: %s",
+                "Zone mode: %s\nAnalysis downsample: %s\nRidge sigmas: %s-%s um, step %s um\nPixel size: %s"
+                        + "\nIgnore pixels above: %s",
                 p.zoneMode(),
                 PixelSizeCheck.um(Math.max(1.0, p.analysisDownsample())),
                 PixelSizeCheck.um(p.sigmaMinUm()),
                 PixelSizeCheck.um(p.sigmaMaxUm()),
                 PixelSizeCheck.um(p.sigmaStepUm()),
-                pixel);
+                pixel,
+                p.ignoreAboveGray() > 0 ? String.valueOf(p.ignoreAboveGray()) : "off");
     }
 
     /** Reads every project image's metadata in the background, then fills the channel choices. */

@@ -653,32 +653,44 @@ value, so one run is comparable within itself. The margin read around an
 annotation never enters the fit. The value and how it was obtained are written
 to `threshold.json` in the run folder and logged as "Every annotation cuts
 at". A different run fits its own value; to compare separate runs, calibrate
-once and choose **Project Otsu (calibrated)**, or use **Manual**.
-
-**A fitted cut can be captured by debris.** Otsu and Triangle split the
-histogram where it separates best, and a few very bright pixels (debris, dust,
-a fold, saturated spots) far above the collagen can be that split: debris
-covering 0.5% of one image can move the cut above almost all of the collagen,
-so the image shows almost no fiber, and in a run pooled with other images it
-moves their cut too. A Manual cut does not move. When fewer than 1% of the sampled pixels are above a fitted cut, the
-run, batch, calibration, density map and classifier training say so in a
-notification, `run_notes.txt`, `threshold.json` and the log. Use a **Manual**
-threshold, or a project calibration fitted on clean tissue, for images you
-compare.
-
-Nothing is rescaled to an image's own range: gray levels are divided by the
-bit depth (255 or 65535), the texture gray range is the one you set (or the
-full bit depth), and an analysis downsample averages pixels before the cut.
-Fiber Analysis reads 8- and 16-bit images only. When fiberlib is called as a
-library, a float image must already be on 0 to 1; any other float image is
-refused rather than stretched to its own minimum and maximum. (see "Which threshold a result
-was cut at" for how results record their cut). A calibration is made with
+once and choose **Project Otsu (calibrated)**, or use **Manual** (see "Which
+threshold a result was cut at" for how results record their cut). A
+calibration is made with
 **Calibrate threshold...** in `Extensions > Fiber Analysis > Run on project
 images...`; the README section "Project batch runs and calibration" lists both
 dialogs' controls. Calibration fits the same way, with the zone mode, zone
 width, analysis downsample, ridge-filter sizes and pixel-size choice of the
 params.json loaded in the batch dialog (an image with no pixel size uses the
 override, as the run does), and skips channels entries this extension made.
+**A fitted cut can be captured by debris.** Otsu and Triangle split the
+histogram where it separates best, and a few very bright pixels (debris, dust,
+a fold, saturated spots) far above the collagen can be that split: debris
+covering 0.5% of one image can move the cut above almost all of the collagen,
+so the image shows almost no fiber, and in a run pooled with other images it
+moves their cut too. A Manual cut does not move. When fewer than 1% of the
+sampled pixels are above a fitted cut, the run, batch, calibration, density map
+and classifier training say so in a notification, `run_notes.txt`,
+`threshold.json` and the log.
+
+**Ignore above** (Section 2, internal segmenter) leaves such pixels out. It is
+one gray level of the source channel, in the same units as a Manual threshold
+(for example, on a 16-bit image whose collagen stays below about 2000, a
+value of 5000 leaves out only much brighter debris), the same for every image, and 0 (the default) turns it off. Pixels above
+it never count as fiber, leave the analysis zone (so coverage is a share of the
+remaining tissue), and do not enter an Otsu or Triangle fit, a project
+calibration, the texture, or a density map's signal density and intensity
+coherence. `results.json` records the level and how many zone pixels it removed
+(`ignored_above`), and the setting is part of the settings fingerprint, so a
+calibration fitted with another value is refused. It applies to the extension's
+own segmentation, not to an existing fiber mask.
+
+Nothing is rescaled to an image's own range: gray levels are divided by the
+bit depth (255 or 65535), the texture gray range is the one you set (or the
+full bit depth), and an analysis downsample averages pixels before the cut.
+Fiber Analysis reads 8- and 16-bit images only. When fiberlib is called as a
+library, a float image must already be on 0 to 1; any other float image is
+refused rather than stretched to its own minimum and maximum.
+
 Optionally a **ridge filter** (Frangi, Sato, or
 Meijering from scikit-image) runs first across a configurable
 **sigma range** (default 1-4 um, step 1 um) to enhance line-like

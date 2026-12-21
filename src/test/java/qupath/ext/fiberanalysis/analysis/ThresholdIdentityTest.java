@@ -23,7 +23,8 @@ import org.junit.jupiter.api.Test;
 class ThresholdIdentityTest {
 
     private static ThresholdIdentity otsu(double cut, String source, String ridge, double rb, double px) {
-        return ThresholdIdentity.of("Otsu", 128, 0.1, cut, source, "Raw intensity", ridge, 1, 4, 1, false, rb, 1, px);
+        return ThresholdIdentity.of(
+                "Otsu", 128, 0.1, cut, source, "Raw intensity", ridge, 1, 4, 1, false, rb, 0, 1, px);
     }
 
     private static ThresholdIdentity otsu(double cut, String source) {
@@ -63,6 +64,7 @@ class ThresholdIdentityTest {
                 1,
                 false,
                 0,
+                0,
                 1,
                 0.1732);
         assertThat(calibrated.method()).isEqualTo("Calibrated");
@@ -94,6 +96,7 @@ class ThresholdIdentityTest {
                                 2,
                                 false,
                                 0,
+                                0,
                                 1,
                                 0.1732)
                         .comparableWith(a))
@@ -102,11 +105,11 @@ class ThresholdIdentityTest {
 
     @Test
     void manualCutsReadInTheirOwnUnits() {
-        var gray =
-                ThresholdIdentity.of("Manual", 30, 0.1, null, null, "Raw intensity", "None", 1, 4, 1, false, 0, 1, 0.5);
+        var gray = ThresholdIdentity.of(
+                "Manual", 30, 0.1, null, null, "Raw intensity", "None", 1, 4, 1, false, 0, 0, 1, 0.5);
         assertThat(gray.label()).startsWith("Manual gray level 30 | set by hand | settings ");
         var resp = ThresholdIdentity.of(
-                "Manual", 30, 0.25, null, null, "Raw intensity", "Sato", 1, 4, 1, false, 0, 1, 0.5);
+                "Manual", 30, 0.25, null, null, "Raw intensity", "Sato", 1, 4, 1, false, 0, 0, 1, 0.5);
         assertThat(resp.cut()).isEqualTo("Manual response 0.2500");
         assertThat(ThresholdIdentity.parse(gray.label()).comparableWith(gray)).isTrue();
     }
@@ -157,5 +160,17 @@ class ThresholdIdentityTest {
         assertThat(SidecarDescription.parseInfo(SidecarDescription.format(old, DensityChannelSpec.defaultChannels()))
                         .threshold())
                 .isNull();
+    }
+
+    @Test
+    void aCeilingChangesTheSettingsOnlyWhenSet() throws Exception {
+        String off = ThresholdIdentity.fingerprint("Raw intensity", "None", 1, 4, 1, false, 0, 0, 1);
+        // The text hashed before the ceiling existed: a run without one keeps its fingerprint.
+        String before = "channel=Raw intensity;ridge=none;sigmas=;invert=false;rb=0.00000;minarea=1.00000";
+        byte[] h = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(before.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(off).isEqualTo(String.format("%02x%02x%02x%02x", h[0], h[1], h[2], h[3]));
+        assertThat(ThresholdIdentity.fingerprint("Raw intensity", "None", 1, 4, 1, false, 0, 5000, 1))
+                .isNotEqualTo(off);
     }
 }

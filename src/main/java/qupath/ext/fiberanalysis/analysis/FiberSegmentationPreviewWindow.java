@@ -371,7 +371,7 @@ final class FiberSegmentationPreviewWindow {
                         h * pxUm));
                 paramsLabel.setText(String.format(
                         Locale.ROOT,
-                        "Channel: %s | Threshold: %s | Ridge: %s | Sigma: %.1f-%.1f step %.1f um%s%s",
+                        "Channel: %s | Threshold: %s | Ridge: %s | Sigma: %.1f-%.1f step %.1f um%s%s%s",
                         p.internalChannel(),
                         p.thresholdMethod(),
                         p.ridgeFilter(),
@@ -381,7 +381,8 @@ final class FiberSegmentationPreviewWindow {
                         p.invertIntensity() ? " | inverted" : "",
                         p.rollingBallRadiusUm() > 0
                                 ? String.format(Locale.ROOT, " | rolling-ball %.1f um", p.rollingBallRadiusUm())
-                                : ""));
+                                : "",
+                        p.ignoreAboveGray() > 0 ? " | ignoring pixels above " + p.ignoreAboveGray() : ""));
                 updateRegionMarker(gui, regionMarker, x, y, w, h);
             });
 
@@ -457,6 +458,7 @@ final class FiberSegmentationPreviewWindow {
             in.put("min_fiber_area_px", (int) Math.max(0, Math.round(p.minFiberAreaUm2() / (readPxUm * readPxUm))));
             in.put("invert_intensity", p.invertIntensity());
             in.put("rolling_ball_radius", (int) Math.max(0, Math.round(p.rollingBallRadiusUm() / readPxUm)));
+            in.put("ignore_above", Math.max(0, p.ignoreAboveGray()));
 
             Task task = apposeSvc.runTask("preview_segmentation", in);
             if (lastRequest.get() != requestId) return;
@@ -560,6 +562,8 @@ final class FiberSegmentationPreviewWindow {
                 .append(p.invertIntensity())
                 .append('|')
                 .append(p.rollingBallRadiusUm())
+                .append('|')
+                .append(p.ignoreAboveGray())
                 .append('|')
                 .append(p.zoneMode())
                 .append('|')

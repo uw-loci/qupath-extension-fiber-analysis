@@ -46,6 +46,14 @@ class TileScalarAggregationTest {
     }
 
     @Test
+    void ignoredPixelsAreSummedAndTheirLevelKept() throws Exception {
+        Map<String, Double> tile = Map.of("ignored_above.zone_pixels", 300.0, "ignored_above.gray_level", 5000.0);
+        Map<String, Double> out = aggregate(List.of(tile, tile, tile), List.of(10, 10, 10));
+        assertThat(out.get("ignored_above.zone_pixels")).isEqualTo(900.0);
+        assertThat(out.get("ignored_above.gray_level")).isEqualTo(5000.0);
+    }
+
+    @Test
     void axialAnglesAreOmittedRatherThanAveragedAcrossTheWrap() throws Exception {
         // 179 deg and 1 deg are nearly the same axis; the arithmetic mean is 90,
         // which is perpendicular to both. Absent beats confidently wrong.

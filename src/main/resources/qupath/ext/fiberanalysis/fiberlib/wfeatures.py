@@ -262,6 +262,7 @@ def window_features(
     tensor_sigma=4.0,
     grad_sigma=inten.DEFAULT_GRAD_SIGMA,
     crop=None,
+    ignored=None,
 ):
     """Pool the whole poolable bank onto a window lattice.
 
@@ -280,6 +281,10 @@ def window_features(
                        None for all of it. Planes are built on the whole read
                        (the halo is context for the filters) and pooled over
                        the core only.
+        ignored:       optional (H, W) bool of pixels above the user's fixed
+                       ceiling (debris); they leave the signal density,
+                       signal SD and intensity coherence. Fiber features see
+                       them through ``fiber_mask``, which already excludes them.
 
     Returns:
         ``(features, meta)``. ``features`` maps a name to a (Hw, Ww) float64
@@ -290,6 +295,11 @@ def window_features(
     planes, _extras = build_planes(
         mask, image_scalar, pixel_size_um, tensor_sigma, grad_sigma
     )
+    if ignored is not None and "signal" in planes:
+        keep = (~np.asarray(ignored, dtype=bool)).astype(np.float64)
+        for k in ("signal", "signal_sq", "jxx", "jyy", "jxy"):
+            planes[k] = planes[k] * keep
+        planes["kept"] = keep
     if crop is not None:
         cx, cy, cw, ch = (int(v) for v in crop)
         h, w = mask.shape
@@ -359,14 +369,15 @@ def window_features(
         f["intensity_mean"] = i_mean
         f["intensity_sd"] = np.sqrt(np.maximum(i_sq - i_mean**2, 0.0))
 
-        s_mean = pooler.pool(planes["signal"]) / pooler.area_px
-        s_sq = pooler.pool(planes["signal_sq"]) / pooler.area_px
+        n_kept = pooler.pool(planes["kept"]) if "kept" in planes else pooler.area_px
+        s_mean = _safe_div(pooler.pool(planes["signal"]), n_kept)
+        s_sq = _safe_div(pooler.pool(planes["signal_sq"]), n_kept)
         f["signal_density"] = s_mean
         f["signal_sd"] = np.sqrt(np.maximum(s_sq - s_mean**2, 0.0))
         sxx = pooler.pool(planes["jxx"])
         syy = pooler.pool(planes["jyy"])
         f["intensity_coherence"] = inten.coherence(
-            sxx, syy, pooler.pool(planes["jxy"]), n=pooler.area_px
+            sxx, syy, pooler.pool(planes["jxy"]), n=n_kept
         )
         f["gradient_energy"] = (sxx + syy) / pooler.area_px
 

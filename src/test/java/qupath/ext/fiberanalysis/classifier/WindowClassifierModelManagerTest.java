@@ -132,7 +132,7 @@ class WindowClassifierModelManagerTest {
     void nestedMetadataBlocksReadBackAsMapsSoApplyCanUseThem(@TempDir Path tmp) throws IOException {
         // Train stores the segmentation as a nested object. Read back as a
         // JSON string, Apply never saw it and used the current preferences.
-        var seg = new SegmentationSpec("Raw intensity", "otsu", 128, 0.1, null, "none", 1.0, 4.0, 0.5, 2.0, false, 0)
+        var seg = new SegmentationSpec("Raw intensity", "otsu", 128, 0.1, null, "none", 1.0, 4.0, 0.5, 2.0, false, 0, 0)
                 .withPooledThreshold(0.0762);
         String segJson = new com.google.gson.Gson().toJson(seg.toMap());
         String meta = META.replace(
@@ -157,7 +157,7 @@ class WindowClassifierModelManagerTest {
     @Test
     void aStoredCalibratedThresholdWithNoValueIsRefused(@TempDir Path tmp) throws IOException {
         var seg = new SegmentationSpec(
-                "Raw intensity", "project_otsu", 128, 0.1, null, "none", 1.0, 4.0, 0.5, 2.0, false, 0);
+                "Raw intensity", "project_otsu", 128, 0.1, null, "none", 1.0, 4.0, 0.5, 2.0, false, 0, 0);
         String meta = META.replace(
                 "\"segmentation_hash\": \"abc123\"",
                 "\"segmentation_hash\": \"abc123\", \"segmentation\": "
@@ -179,7 +179,8 @@ class WindowClassifierModelManagerTest {
                         tmp.resolve("old"), META.replace("\"stride_px\": 25", "\"window_px\": 100, \"stride_px\": 25")),
                 true);
         assertThat(older.windowOverlapPercent()).isEqualTo(75.0);
-        var seg = new SegmentationSpec("Raw intensity", "manual", 128, 0.1, null, "none", 1.0, 4.0, 0.5, 2.0, false, 0);
+        var seg = new SegmentationSpec(
+                "Raw intensity", "manual", 128, 0.1, null, "none", 1.0, 4.0, 0.5, 2.0, false, 0, 0);
         var geom = FiberWindowApplyDialog.currentGeometry(info, seg, 0.5);
         assertThat(geom).containsEntry("window_um", 50.0).containsEntry("window_px", 100);
         assertThat(geom).containsEntry("stride_px", 25).containsEntry("window_overlap_percent", 75.0);

@@ -6,6 +6,17 @@ recorded in every result file.
 
 ## Unreleased
 
+### Added
+
+- **Ignore above**, in Section 2 of the Run dialog: one fixed source-channel gray level,
+  set by you and the same for every image (0, the default, turns it off). Pixels above it
+  (debris, dust, folds, saturated spots) are never fiber, leave the analysis zone, and stay
+  out of Otsu / Triangle fits, project calibrations, texture, and a density map's signal
+  density and intensity coherence. It is saved in params.json and the calibration file,
+  carried by batch, rerun, density map, classifier training and the preview, and recorded in
+  `results.json` (`ignored_above`). A run refuses a calibration fitted with another value.
+  Runs without it keep their settings hash and threshold fingerprint. fiberlib 0.4.11.
+
 ### Fixed
 
 - **A fitted Otsu or Triangle threshold captured by debris is now reported.** A few very
@@ -14,7 +25,7 @@ recorded in every result file.
   pooled with it in the run, with almost no fiber. When fewer than 1% of the sampled pixels are above a fitted cut,
   the run, batch, calibration, density map and classifier training say so (notification,
   `run_notes.txt`, `threshold.json`, calibration file, log). The cut is not changed; use a
-  Manual threshold or a calibration fitted on clean tissue. fiberlib 0.4.10.
+  Manual threshold, a calibration fitted on clean tissue, or Ignore above. fiberlib 0.4.10.
 - **fiberlib no longer stretches a float image to its own range.** Called as a library, a
   float image outside 0 to 1 was rescaled to its own minimum and maximum, so one bright
   spot dimmed everything else. It is now refused. QuPath runs were not affected: they read

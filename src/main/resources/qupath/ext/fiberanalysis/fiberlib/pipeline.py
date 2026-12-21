@@ -109,6 +109,7 @@ def analyze(
     min_fiber_area_px=20,
     invert_intensity=False,
     rolling_ball_radius=0,
+    ignore_above=0,
     project_threshold_norm=None,
     # Window analysis
     window_enabled=True,
@@ -269,6 +270,7 @@ def analyze(
     existing_mask = str(existing_mask_path or "")
     invert_intensity_v = bool(invert_intensity)
     rolling_ball_radius_v = int(rolling_ball_radius)
+    ignore_above_v = float(ignore_above or 0)
     project_threshold_norm_v = project_threshold_norm
     if project_threshold_norm_v is not None:
         try:
@@ -359,6 +361,8 @@ def analyze(
             pe["invert_intensity"] = True
         if rolling_ball_radius_v > 0:
             pe["rolling_ball_radius"] = rolling_ball_radius_v
+        if ignore_above_v > 0:
+            pe["ignore_above"] = ignore_above_v
         pe["ridge_filter"] = rf
         if rf != "none":
             pe["sigma_min"] = smin
@@ -473,6 +477,14 @@ def analyze(
             boundary_mask, dilation_px, mode=zone, fill_holes=True
         )["zone_mask"]
 
+    # ---- Pixels above the user's fixed ceiling (debris) leave the analysis ----
+    ignored = None
+    if seg_src != "existing":
+        ignored = seg.ignored_pixels(image_rgb, seg_chan, ignore_above_v)
+        if ignored is not None:
+            ignored = ignored & zone_mask  # what leaves the zone is what is reported
+            zone_mask = zone_mask & ~ignored
+
     # ---- Segmentation ----
     if seg_src == "existing":
         if existing_fiber_mask is not None:
@@ -513,6 +525,7 @@ def analyze(
             rolling_ball_radius=rolling_ball_radius_v,
             project_threshold_norm=project_threshold_norm_v,
             fit_mask=zone_mask,
+            ignore_above=ignore_above_v,
         )
     logger.info(
         "Fiber mask: %d pixels (%.2f%% coverage)",
@@ -602,6 +615,8 @@ def analyze(
     result["zone_pixels"] = zone_px_v
     result["fiber_in_zone_pixels"] = fiber_in_zone_v
     result["region_pixels"] = region_px_v
+    if ignored is not None:
+        result["ignored_above"] = {"gray_level": ignore_above_v, "zone_pixels": int(_c(ignored).sum())}
     result["fiber_coverage_zone_percent"] = (
         100.0 * fiber_in_zone_v / zone_px_v if zone_px_v > 0 else None
     )

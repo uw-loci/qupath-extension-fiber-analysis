@@ -656,6 +656,7 @@ public final class FiberDensityMapDialog {
                             FiberAnalysisPreferences.invertIntensityProperty().get(),
                             FiberAnalysisPreferences.rollingBallRadiusUmProperty()
                                     .get(),
+                            FiberAnalysisPreferences.ignoreAboveGrayProperty().get(),
                             FiberAnalysisPreferences.sigmaMinProperty().get(),
                             FiberAnalysisPreferences.sigmaMaxProperty().get(),
                             FiberAnalysisPreferences.sigmaStepProperty().get()));
@@ -709,7 +710,9 @@ public final class FiberDensityMapDialog {
                 .withOutputMode(
                         channelsMode
                                 ? FiberDensityMapWorkflow.DensityMapJobSpec.OUTPUT_CHANNELS
-                                : FiberDensityMapWorkflow.DensityMapJobSpec.OUTPUT_MAP_FILE);
+                                : FiberDensityMapWorkflow.DensityMapJobSpec.OUTPUT_MAP_FILE)
+                .withIgnoreAbove(
+                        FiberAnalysisPreferences.ignoreAboveGrayProperty().get());
         DensityRegion region = buildRegion();
         if (region == null) return;
         spec = spec.withRegion(region);

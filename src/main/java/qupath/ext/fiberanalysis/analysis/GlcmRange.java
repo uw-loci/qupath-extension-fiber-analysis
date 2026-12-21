@@ -114,6 +114,7 @@ public final class GlcmRange {
         in.put("min_fiber_area_um2", p.minFiberAreaUm2());
         in.put("invert_intensity", p.invertIntensity());
         in.put("rolling_ball_um", p.rollingBallRadiusUm());
+        in.put("ignore_above", Math.max(0, p.ignoreAboveGray()));
         Task task;
         try {
             task = ApposeFiberService.getInstance().runTask("fit_glcm_range", in);

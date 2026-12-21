@@ -35,12 +35,12 @@ class CalibrationMismatchTest {
             + " \"analysis_downsample\": 2.0, \"border_zone_um\": 50.0, \"zone_mode\": \"outside\"";
 
     private static CalibrationCheck.Target segmentation(String channel, String ridge, boolean invert) {
-        return CalibrationCheck.Target.segmentation(channel, ridge, invert, 0.0, 1.0, 4.0, 1.0);
+        return CalibrationCheck.Target.segmentation(channel, ridge, invert, 0.0, 0, 1.0, 4.0, 1.0);
     }
 
     private static CalibrationCheck.Target run(String zone, double border, double ds, double analyzedPx) {
         return new CalibrationCheck.Target(
-                "Raw intensity", "Sato", false, 0.0, 1.0, 4.0, 1.0, zone, border, ds, analyzedPx);
+                "Raw intensity", "Sato", false, 0.0, 0, 1.0, 4.0, 1.0, zone, border, ds, analyzedPx);
     }
 
     @Test
@@ -136,7 +136,7 @@ class CalibrationMismatchTest {
                 "old",
                 proj,
                 new CalibrationCheck.Target(
-                        "Raw intensity", "None", false, 0.0, 1.0, 4.0, 1.0, "outside", 50.0, 1.0, 0.25));
+                        "Raw intensity", "None", false, 0.0, 0, 1.0, 4.0, 1.0, "outside", 50.0, 1.0, 0.25));
         assertThat(msg)
                 .contains("does not record its zone mode, analysis downsample, pixel size")
                 .contains("cannot be checked against this run")
@@ -156,5 +156,24 @@ class CalibrationMismatchTest {
         assertThat(t.analysisDownsample()).isEqualTo(1.0);
         assertThat(t.analyzedPixelUm()).isEqualTo(0.3);
         assertThat(t.channel()).isEqualTo("DAPI");
+    }
+
+    private static CalibrationCheck.Target ignoring(int ignoreAbove) {
+        return CalibrationCheck.Target.segmentation("Raw intensity", "Sato", false, 0.0, ignoreAbove, 1.0, 4.0, 1.0);
+    }
+
+    @Test
+    void aCalibrationFittedWithAnotherCeilingIsRefused(@TempDir Path proj) throws Exception {
+        write(proj, "c", SATO + ", \"response_scale\": \"absolute\", \"ignore_above\": 5000");
+        assertThat(CalibrationCheck.mismatch("c", proj, ignoring(5000))).isNull();
+        assertThat(CalibrationCheck.mismatch("c", proj, ignoring(0))).contains("pixels above 5000 ignored");
+        assertThat(CalibrationCheck.mismatch("c", proj, ignoring(4000))).contains("pixels above 5000 ignored");
+    }
+
+    @Test
+    void aCalibrationFromBeforeTheCeilingHadNone(@TempDir Path proj) throws Exception {
+        write(proj, "old", SATO + ", \"response_scale\": \"absolute\"");
+        assertThat(CalibrationCheck.mismatch("old", proj, ignoring(0))).isNull();
+        assertThat(CalibrationCheck.mismatch("old", proj, ignoring(5000))).contains("no pixels ignored");
     }
 }

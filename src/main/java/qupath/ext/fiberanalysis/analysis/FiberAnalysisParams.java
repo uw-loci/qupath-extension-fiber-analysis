@@ -63,6 +63,9 @@ public record FiberAnalysisParams(
         boolean invertIntensity,
         // Rolling-ball background-subtract radius in microns. 0 disables.
         double rollingBallRadiusUm,
+        // Source-channel gray level above which pixels (debris) leave the fit, the fiber mask,
+        // texture and signal density. 0 disables.
+        int ignoreAboveGray,
         String maskSource, // "Pixel classifier" | "Object class" | "File on disk"
         String classifierName,
         String objectClass,
@@ -198,6 +201,7 @@ public record FiberAnalysisParams(
                 FiberAnalysisPreferences.projectCalibrationNameProperty().get(),
                 FiberAnalysisPreferences.invertIntensityProperty().get(),
                 FiberAnalysisPreferences.rollingBallRadiusUmProperty().get(),
+                FiberAnalysisPreferences.ignoreAboveGrayProperty().get(),
                 FiberAnalysisPreferences.maskSourceProperty().get(),
                 FiberAnalysisPreferences.classifierNameProperty().get(),
                 FiberAnalysisPreferences.objectClassProperty().get(),

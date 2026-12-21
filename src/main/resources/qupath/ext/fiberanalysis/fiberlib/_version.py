@@ -24,7 +24,7 @@ forgetting the bump means users keep running stale Python.
     expectations).
 """
 
-__version__ = "0.4.10"
+__version__ = "0.4.11"
 
 # 0.2.2 (2026-05-27):
 #   - io.py: per-window `included` flag (False when the parent script set
@@ -599,3 +599,14 @@ __version__ = "0.4.10"
 #   - segmentation.resolve_threshold: an Otsu / Triangle cut with under 1% of
 #     the fitted pixels above it is logged as captured by bright outliers
 #     (debris); the cut itself is unchanged.
+
+# 0.4.11 (2026-12-21):
+#   - segmentation.ignored_pixels and segment_internal(ignore_above=): pixels
+#     above one fixed source-channel gray level (debris; 0 = off) leave an
+#     Otsu / Triangle fit and are never fiber. pipeline.analyze also takes them
+#     out of the analysis zone and records result["ignored_above"].
+#   - calibrate_threshold.py leaves them out of the pooled histogram;
+#     density_tile.py and wfeatures.window_features(ignored=) leave them out of
+#     signal density and intensity coherence (mean over the kept pixels);
+#     preview_segmentation.py, fit_glcm_range.py, window_features.py pass the
+#     value on.

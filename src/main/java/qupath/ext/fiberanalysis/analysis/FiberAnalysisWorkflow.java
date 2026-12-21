@@ -1551,7 +1551,8 @@ public class FiberAnalysisWorkflow {
             "fiber_in_zone_area_um2",
             "morphometrics.total_length_px",
             "morphometrics.total_length_um",
-            "morphometrics.gap_count");
+            "morphometrics.gap_count",
+            "ignored_above.zone_pixels");
 
     /** Gap means, combined weighted by each tile's {@code morphometrics.gap_count}. */
     private static final String GAP_MEAN = "morphometrics.gap_mean_um";
@@ -1881,6 +1882,7 @@ public class FiberAnalysisWorkflow {
         // 'project_otsu'; the others ignore it.
         in.put("invert_intensity", p.invertIntensity());
         in.put("rolling_ball_radius", (int) Math.max(0, Math.round(p.rollingBallRadiusUm() / pixelSizeUm)));
+        in.put("ignore_above", Math.max(0, p.ignoreAboveGray()));
         if ("Project Otsu (calibrated)".equals(p.thresholdMethod())
                 && p.projectCalibrationName() != null
                 && !p.projectCalibrationName().isBlank()) {
@@ -2264,6 +2266,7 @@ public class FiberAnalysisWorkflow {
         settings.addProperty("sigma_step_um", p.sigmaStepUm());
         settings.addProperty("invert_intensity", p.invertIntensity());
         settings.addProperty("rolling_ball_radius_um", p.rollingBallRadiusUm());
+        settings.addProperty("ignore_above", p.ignoreAboveGray());
         settings.addProperty("min_fiber_area_um2", p.minFiberAreaUm2());
         settings.addProperty("analysis_downsample", Math.max(1.0, p.analysisDownsample()));
         o.add("settings", settings);
@@ -2373,6 +2376,7 @@ public class FiberAnalysisWorkflow {
         m.put("minFiberAreaUm2", p.minFiberAreaUm2());
         m.put("invertIntensity", p.invertIntensity());
         m.put("rollingBallRadiusUm", p.rollingBallRadiusUm());
+        m.put("ignoreAboveGray", p.ignoreAboveGray());
         m.put("maskSource", p.maskSource());
         m.put("classifierName", p.classifierName());
         m.put("objectClass", p.objectClass());
@@ -2532,6 +2536,8 @@ public class FiberAnalysisWorkflow {
         ordered.put("sigmaMaxUm", p.sigmaMaxUm());
         ordered.put("sigmaStepUm", p.sigmaStepUm());
         ordered.put("minFiberAreaUm2", p.minFiberAreaUm2());
+        // Only when set, so the hash of every run without a ceiling stays what it was.
+        if (p.ignoreAboveGray() > 0) ordered.put("ignoreAboveGray", p.ignoreAboveGray());
         ordered.put("maskSource", p.maskSource());
         ordered.put("classifierName", p.classifierName());
         ordered.put("objectClass", p.objectClass());
@@ -2643,6 +2649,11 @@ public class FiberAnalysisWorkflow {
             @Override
             public double rollingBallRadiusUm() {
                 return p.rollingBallRadiusUm();
+            }
+
+            @Override
+            public int ignoreAboveGray() {
+                return p.ignoreAboveGray();
             }
         };
     }

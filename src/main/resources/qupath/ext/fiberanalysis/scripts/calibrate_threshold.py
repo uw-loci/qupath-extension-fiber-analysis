@@ -27,6 +27,7 @@ Inputs (injected by Appose as Python variables)
   sigma_min, sigma_max, sigma_step : float (used when ridge_filter != 'none')
   invert_intensity    : bool       -- True for DAB / dark-fiber-on-bright-bg
   rolling_ball_radius : int        -- background-subtract radius in px (0=off)
+  ignore_above        : float      -- gray level above which pixels leave the fit (0=off)
   method              : str        -- 'otsu' (default) | 'triangle'
   region_pixel_um     : list[float] -- optional, index-aligned with region_paths:
                                       each PNG's pixel size (um/px, at the
@@ -122,6 +123,7 @@ try:
     sstep = float(_opt("sigma_step", 1.0))
     invert = bool(_opt("invert_intensity", False))
     rb_radius = int(_opt("rolling_ball_radius", 0))
+    ignore_above = float(_opt("ignore_above", 0) or 0)
     region_px = list(_opt("region_pixel_um", []) or [])
     um = {
         k: _opt(k, None)
@@ -190,7 +192,10 @@ try:
             # it dominated the pool: 55.8% of pixels in bin 0, which pushed
             # Otsu to split background-from-tissue rather than
             # collagen-from-tissue.
-            sel = normed
+            # Pixels above the user's fixed ceiling (debris) never enter the fit.
+            ignored = seg.ignored_pixels(rgb, chan, ignore_above)
+            keep = None if ignored is None else ~ignored
+            sel = normed if keep is None else normed[keep]
             mpath = masks[idx] if idx < len(masks) else ""
             if mpath and os.path.exists(mpath):
                 try:
@@ -199,6 +204,8 @@ try:
                         marr = marr[..., 0]
                     if marr.shape == normed.shape:
                         inside = marr > 127
+                        if keep is not None:
+                            inside &= keep
                         if inside.any():
                             sel = normed[inside]
                         else:

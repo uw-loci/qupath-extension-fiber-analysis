@@ -21,6 +21,7 @@ Inputs (injected by Appose as Python variables):
     min_fiber_area_px     : int        (PIXEL units -- Java converts um^2->px^2)
     invert_intensity      : bool
     rolling_ball_radius   : int        (PIXEL units -- Java converts um->px)
+    ignore_above          : float      gray level of the source channel; pixels above it are never fiber (0 = off)
     output_overlay_path   : str        where to write the magenta-overlay PNG
 
 Outputs:
@@ -90,6 +91,7 @@ try:
         rolling_ball_radius=rb,
         project_threshold_norm=pthr,
         return_threshold=True,
+        ignore_above=float(_opt("ignore_above", 0) or 0),
     )
     t_seg = (time.time() - t0) * 1000.0
 

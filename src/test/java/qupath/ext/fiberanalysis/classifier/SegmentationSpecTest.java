@@ -27,7 +27,8 @@ import org.junit.jupiter.api.Test;
 class SegmentationSpecTest {
 
     private static SegmentationSpec otsu() {
-        return new SegmentationSpec("Raw intensity", "otsu", 128, 0.1, null, "frangi", 1.0, 4.0, 0.5, 2.0, true, 12.5);
+        return new SegmentationSpec(
+                "Raw intensity", "otsu", 128, 0.1, null, "frangi", 1.0, 4.0, 0.5, 2.0, true, 12.5, 0);
     }
 
     @Test
@@ -93,7 +94,7 @@ class SegmentationSpecTest {
 
     @Test
     void theRidgeResponseCutoffIsStoredAndOldModelsReadTheDefault() {
-        var manual = new SegmentationSpec("Raw intensity", "manual", 128, 0.25, null, "sato", 1, 4, 1, 2, false, 0);
+        var manual = new SegmentationSpec("Raw intensity", "manual", 128, 0.25, null, "sato", 1, 4, 1, 2, false, 0, 0);
         var back = SegmentationSpec.fromMap(manual.toMap());
         assertThat(back.manualResponseThreshold()).isEqualTo(0.25);
         assertThat(back.thresholdDescription()).isEqualTo("manual (ridge response 0.250)");
@@ -101,10 +102,12 @@ class SegmentationSpecTest {
         old.remove("manual_response_threshold");
         assertThat(SegmentationSpec.fromMap(old).manualResponseThreshold()).isEqualTo(0.1);
         // The cutoff is part of the fingerprint only where it is used.
-        var other = new SegmentationSpec("Raw intensity", "manual", 128, 0.5, null, "sato", 1, 4, 1, 2, false, 0);
+        var other = new SegmentationSpec("Raw intensity", "manual", 128, 0.5, null, "sato", 1, 4, 1, 2, false, 0, 0);
         assertThat(other.hash()).isNotEqualTo(manual.hash());
-        assertThat(new SegmentationSpec("Raw intensity", "otsu", 128, 0.5, null, "sato", 1, 4, 1, 2, false, 0).hash())
-                .isEqualTo(new SegmentationSpec("Raw intensity", "otsu", 128, 0.25, null, "sato", 1, 4, 1, 2, false, 0)
-                        .hash());
+        assertThat(new SegmentationSpec("Raw intensity", "otsu", 128, 0.5, null, "sato", 1, 4, 1, 2, false, 0, 0)
+                        .hash())
+                .isEqualTo(
+                        new SegmentationSpec("Raw intensity", "otsu", 128, 0.25, null, "sato", 1, 4, 1, 2, false, 0, 0)
+                                .hash());
     }
 }

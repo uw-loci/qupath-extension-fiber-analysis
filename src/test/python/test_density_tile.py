@@ -330,3 +330,18 @@ def test_ridge_count_uses_the_min_branch_length_it_is_sent(tmp_path):
     long_, _ = _run(tmp_path, img, "long", density_mode="window", min_branch_um=20.0)
     assert not np.array_equal(short["ridge_count"], long_["ridge_count"])
     assert np.nansum(long_["ridge_count"]) < np.nansum(short["ridge_count"])
+
+
+@pytest.mark.parametrize("mode", ["window", "pixel"])
+def test_pixels_above_the_ceiling_leave_the_signal_density(tmp_path, mode):
+    img = _phantom()
+    dirty = img.copy()
+    dirty[:6, :6] = 250  # a bright speck in the first window
+    clean, _ = _run(tmp_path, img, "c", density_mode=mode)
+    with_debris, _ = _run(tmp_path, dirty, "d", density_mode=mode)
+    ignored, _ = _run(tmp_path, dirty, "i", density_mode=mode, ignore_above=240)
+    first = (0, 0)
+    assert with_debris["signal_density"][first] > clean["signal_density"][first]
+    # Mean over the kept pixels: the speck is gone, the rest of the window is the clean value.
+    assert ignored["signal_density"][first] < with_debris["signal_density"][first]
+    assert np.isfinite(ignored["signal_density"]).all() or mode == "pixel"
