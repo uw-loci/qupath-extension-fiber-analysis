@@ -180,6 +180,7 @@ public final class FiberDensityMapWorkflow {
                         PooledThreshold.Result pooled = spec.region.isWholeImage()
                                 ? PooledThreshold.pool(entries, spec.settings(), poolDir, progress::setSub)
                                 : poolInRegion(spec, entries, poolDir, progress);
+                        FiberAnalysisWorkflow.reportBrightOutliers(pooled, "Fiber density map");
                         runSpec = spec.withRunThreshold(
                                 pooled.thresholdNorm(),
                                 PooledThreshold.describe(pooled)

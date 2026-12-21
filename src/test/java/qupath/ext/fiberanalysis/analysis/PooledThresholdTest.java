@@ -157,4 +157,37 @@ class PooledThresholdTest {
         // The interior box at (2000, 2000) never touches an inside band 100 px wide.
         assertThat(boxes).noneMatch(b -> b[0] == 2000 && b[1] == 2000);
     }
+
+    /** A 65536-bin histogram: collagen at 300-900 counts, and an optional debris patch near 13000. */
+    private static PooledThreshold.Result fit(double cut, boolean debris) {
+        Long[] h = new Long[65536];
+        java.util.Arrays.fill(h, 0L);
+        for (int v = 300; v <= 900; v++) h[v] = 1000L; // 601,000 px of tissue and fiber
+        if (debris) for (int v = 12900; v <= 13100; v++) h[v] = 15L; // 3,015 px, 0.5 %
+        return new PooledThreshold.Result(cut, "otsu", 1, 1, 0L, List.of(h));
+    }
+
+    @Test
+    void aCutAboveAlmostEverythingIsReportedAsCapturedByBrightPixels() {
+        // Otsu on the debris histogram lands between tissue and debris.
+        PooledThreshold.Result r = fit(6900.0 / 65535.0, true);
+        assertThat(PooledThreshold.fractionAbove(r)).isLessThan(0.01);
+        assertThat(PooledThreshold.brightOutlierWarning(r))
+                .contains("0.5%")
+                .contains("Manual threshold")
+                .contains("project calibration");
+    }
+
+    @Test
+    void anOrdinaryCutIsNotReported() {
+        PooledThreshold.Result r = fit(600.0 / 65535.0, false);
+        assertThat(PooledThreshold.fractionAbove(r)).isBetween(0.49, 0.51);
+        assertThat(PooledThreshold.brightOutlierWarning(r)).isNull();
+    }
+
+    @Test
+    void theWarningTravelsWithTheThresholdDescription() {
+        assertThat(PooledThreshold.describe(fit(6900.0 / 65535.0, true))).contains("0.5%");
+        assertThat(PooledThreshold.describe(fit(600.0 / 65535.0, false))).doesNotContain("%)");
+    }
 }

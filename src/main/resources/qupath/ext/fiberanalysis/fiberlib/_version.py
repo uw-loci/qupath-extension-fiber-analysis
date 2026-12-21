@@ -24,7 +24,7 @@ forgetting the bump means users keep running stale Python.
     expectations).
 """
 
-__version__ = "0.4.9"
+__version__ = "0.4.10"
 
 # 0.2.2 (2026-05-27):
 #   - io.py: per-window `included` flag (False when the parent script set
@@ -590,3 +590,12 @@ __version__ = "0.4.9"
 #     with overlap > 0). Unchanged at 0 % overlap.
 #   - segmentation.load_existing_mask: any non-zero color channel is fiber;
 #     alpha is ignored (was: first channel only).
+
+# 0.4.10 (2026-12-20):
+#   - segmentation.scale_to_unit / full_scale: a float image outside [0, 1] is
+#     refused instead of being rescaled to its own min and max (an image's own
+#     range gives each image its own meaning of a gray level). Integer images
+#     were and are divided by their bit depth.
+#   - segmentation.resolve_threshold: an Otsu / Triangle cut with under 1% of
+#     the fitted pixels above it is logged as captured by bright outliers
+#     (debris); the cut itself is unchanged.

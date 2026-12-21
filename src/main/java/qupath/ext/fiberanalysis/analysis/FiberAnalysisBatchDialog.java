@@ -565,6 +565,7 @@ public final class FiberAnalysisBatchDialog {
                                 PooledThreshold.Result pooled =
                                         FiberAnalysisWorkflow.poolForRun(runParams, regions, work, null);
                                 batchThreshold = pooled.thresholdNorm();
+                                FiberAnalysisWorkflow.reportBrightOutliers(pooled, "Fiber Analysis Batch");
                                 batchThresholdSource = FiberAnalysisWorkflow.describeRunThreshold(pooled, nAnn)
                                         + ", batch " + batchStamp;
                                 logger.info(

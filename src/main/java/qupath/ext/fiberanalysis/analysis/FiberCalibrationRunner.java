@@ -249,12 +249,15 @@ public final class FiberCalibrationRunner {
         public final double thresholdNormalised;
         public final int regionsUsed;
         public final long pixelsUsed;
+        /** Why the fitted threshold may be wrong, or null. */
+        public final String warning;
 
-        CalibrationResult(Path file, double t, int n, long p) {
+        CalibrationResult(Path file, double t, int n, long p, String warning) {
             this.calibrationFile = file;
             this.thresholdNormalised = t;
             this.regionsUsed = n;
             this.pixelsUsed = p;
+            this.warning = warning;
         }
     }
 
@@ -474,6 +477,11 @@ public final class FiberCalibrationRunner {
         String extVersion = GeneralTools.getPackageVersion(FiberCalibrationRunner.class);
         payload.put("extension_version", extVersion == null ? "dev" : extVersion);
         payload.put("threshold_normalised", thr);
+        String outliers = PooledThreshold.brightOutlierWarning(pooled);
+        if (outliers != null) {
+            payload.put("warning", "Fitted threshold may be wrong: " + outliers);
+            logger.warn("Calibration '{}': fitted threshold may be wrong: {}", safeName, outliers);
+        }
         payload.put("n_regions_used", pooled.regions());
         payload.put("n_pixels_total", pooled.pixels());
         payload.put("sample_size_requested", cfg.sampleSize);
@@ -550,7 +558,7 @@ public final class FiberCalibrationRunner {
                 thr,
                 pooled.regions(),
                 pooled.pixels());
-        return new CalibrationResult(calFile, thr, pooled.regions(), pooled.pixels());
+        return new CalibrationResult(calFile, thr, pooled.regions(), pooled.pixels(), outliers);
     }
 
     /**

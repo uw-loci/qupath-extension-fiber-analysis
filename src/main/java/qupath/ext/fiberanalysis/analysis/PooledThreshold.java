@@ -434,7 +434,7 @@ public final class PooledThreshold {
      * @return how it was obtained, for provenance records
      */
     public static String describe(Result r) {
-        return String.format(
+        String text = String.format(
                 java.util.Locale.ROOT,
                 "%s pooled over %d image(s), %d sample tile(s) of up to %d px (%d px)",
                 "triangle".equals(r.method()) ? "Triangle" : "Otsu",
@@ -442,5 +442,50 @@ public final class PooledThreshold {
                 r.regions(),
                 SAMPLE_PX,
                 r.pixels());
+        String warning = brightOutlierWarning(r);
+        return warning == null ? text : text + ". WARNING: " + warning;
+    }
+
+    /**
+     * Below this share of sampled pixels above a fitted cut, the fit has split off a small bright
+     * population (debris, dust, a fold, saturated spots) instead of fibers from background. Measured
+     * on real LC-PolScope tiles: debris on 0.5% of a tile left 0.5% of pixels above Otsu's cut, while
+     * clean tiles of the same tissue left 15-20% above it.
+     */
+    static final double BRIGHT_OUTLIER_FRACTION = 0.01;
+
+    /**
+     * @param r a fitted threshold with its histogram
+     * @return the share of the histogram's pixels at or above the cut, or NaN without a histogram
+     */
+    static double fractionAbove(Result r) {
+        List<Long> h = r.histogram();
+        if (h == null || h.isEmpty()) return Double.NaN;
+        int n = h.size();
+        long total = 0;
+        long above = 0;
+        for (int i = 0; i < n; i++) {
+            long c = h.get(i);
+            total += c;
+            if ((i + 0.5) / n >= r.thresholdNorm()) above += c;
+        }
+        return total == 0 ? Double.NaN : (double) above / total;
+    }
+
+    /**
+     * @param r a fitted threshold with its histogram
+     * @return a message when the cut leaves almost no pixels above it, else null
+     */
+    static String brightOutlierWarning(Result r) {
+        double f = fractionAbove(r);
+        if (!(f < BRIGHT_OUTLIER_FRACTION)) return null;
+        return String.format(
+                java.util.Locale.ROOT,
+                "only %.1f%% of the sampled pixels are above the fitted %s cut, so it most likely separates"
+                        + " a few very bright pixels (debris, dust, a fold or saturated spots) from everything"
+                        + " else, fibers included, and the results will show almost no fiber. Use a Manual"
+                        + " threshold, or a project calibration fitted on clean tissue.",
+                100.0 * f,
+                "triangle".equals(r.method()) ? "Triangle" : "Otsu");
     }
 }

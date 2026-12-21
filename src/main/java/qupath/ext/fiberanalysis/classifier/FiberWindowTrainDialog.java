@@ -559,6 +559,8 @@ public final class FiberWindowTrainDialog {
                         images.stream().map(r -> r.entry).toList(), seg, poolDir, progress::status);
                 seg = seg.withPooledThreshold(pooled.thresholdNorm());
                 thresholdSource = PooledThreshold.describe(pooled);
+                qupath.ext.fiberanalysis.analysis.FiberAnalysisWorkflow.reportBrightOutliers(
+                        pooled, "Fiber Analysis -- Train window classifier");
             }
             var request = new WindowClassifierWorkflow.Request(
                     WindowFeatureMatrix.Spec.defaults(seg, settings.windowUm(), settings.overlapPercent()),

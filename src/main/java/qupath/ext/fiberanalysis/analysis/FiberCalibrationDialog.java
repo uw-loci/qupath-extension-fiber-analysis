@@ -471,11 +471,23 @@ public final class FiberCalibrationDialog {
                                     result.regionsUsed,
                                     result.pixelsUsed,
                                     result.calibrationFile.getFileName()));
-                            Dialogs.showInfoNotification(
-                                    TITLE,
-                                    String.format(
-                                            "Saved calibration '%s' -- threshold=%.4f across %d regions",
-                                            cfg.calibrationName, result.thresholdNormalised, result.regionsUsed));
+                            if (result.warning != null) {
+                                Dialogs.showWarningNotification(
+                                        TITLE,
+                                        String.format(
+                                                java.util.Locale.ROOT,
+                                                "Saved calibration '%s' (threshold %.4f), but the fitted threshold may"
+                                                        + " be wrong: %s",
+                                                cfg.calibrationName,
+                                                result.thresholdNormalised,
+                                                result.warning));
+                            } else {
+                                Dialogs.showInfoNotification(
+                                        TITLE,
+                                        String.format(
+                                                "Saved calibration '%s' -- threshold=%.4f across %d regions",
+                                                cfg.calibrationName, result.thresholdNormalised, result.regionsUsed));
+                            }
                             runBtn.setDisable(false);
                         });
                     } catch (CancellationException ce) {

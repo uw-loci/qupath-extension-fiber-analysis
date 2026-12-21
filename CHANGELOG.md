@@ -8,6 +8,18 @@ recorded in every result file.
 
 ### Fixed
 
+- **A fitted Otsu or Triangle threshold captured by debris is now reported.** A few very
+  bright pixels far above the collagen (debris, dust, a fold) can become the split Otsu
+  or Triangle finds: debris on 0.5% of one image can leave that image, and every image
+  pooled with it in the run, with almost no fiber. When fewer than 1% of the sampled pixels are above a fitted cut,
+  the run, batch, calibration, density map and classifier training say so (notification,
+  `run_notes.txt`, `threshold.json`, calibration file, log). The cut is not changed; use a
+  Manual threshold or a calibration fitted on clean tissue. fiberlib 0.4.10.
+- **fiberlib no longer stretches a float image to its own range.** Called as a library, a
+  float image outside 0 to 1 was rescaled to its own minimum and maximum, so one bright
+  spot dimmed everything else. It is now refused. QuPath runs were not affected: they read
+  8- and 16-bit images, divided by the bit depth.
+
 - **Images a batch, a density-map run, classifier training or the density-map dialog opened
   from the project were never closed**, so a long project run kept every image file open until
   QuPath quit. Each is now closed when the job is done with it; the image open in the viewer is

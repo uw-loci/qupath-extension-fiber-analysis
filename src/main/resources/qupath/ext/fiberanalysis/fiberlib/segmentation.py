@@ -91,12 +91,15 @@ def pick_channel(image, channel):
 
 
 def scale_to_unit(arr):
-    """Coerce an array into a float32 scalar in [0, 1] regardless of bit depth.
+    """Put an array onto [0, 1] by its bit depth, never by its own range.
 
     uint8  -> divide by 255
     uint16 -> divide by 65535
-    float  -> pass through if already in [0,1]; min-max otherwise
-    other  -> min-max into [0,1]
+    float  -> pass through when already in [0, 1]; anything else is refused
+
+    Rescaling an image to its own min and max would give every image its own
+    meaning of a gray level (one bright debris spot would dim all its fibers),
+    so a float image must arrive on a fixed scale.
     """
     a = np.asarray(arr)
     if a.dtype == np.uint8:
@@ -104,13 +107,15 @@ def scale_to_unit(arr):
     if a.dtype == np.uint16:
         return a.astype(np.float32) / 65535.0
     af = a.astype(np.float32)
-    mn = float(af.min())
-    mx = float(af.max())
-    if 0.0 <= mn and mx <= 1.0:
+    if af.size == 0 or (0.0 <= float(np.nanmin(af)) and float(np.nanmax(af)) <= 1.0):
         return af
-    if mx > mn:
-        return (af - mn) / (mx - mn)
-    return af
+    raise ValueError(_NOT_FIXED_SCALE.format(dtype=a.dtype))
+
+
+_NOT_FIXED_SCALE = (
+    "A {dtype} image with values outside 0 to 1 has no fixed scale. Convert it to 8- or 16-bit"
+    " integers, or divide it by one fixed full-scale value for every image, before analysis."
+)
 
 
 def full_scale(image):
@@ -126,17 +131,18 @@ def full_scale(image):
         image: the source array as loaded.
 
     Returns:
-        255.0 for uint8, 65535.0 for uint16, 1.0 otherwise (those are min-max
-        scaled into [0, 1] by :func:`scale_to_unit`).
+        255.0 for uint8, 65535.0 for uint16, 1.0 for a float image already on
+        [0, 1]. A float image outside [0, 1] raises ValueError.
     """
     a = np.asarray(image)
     if a.dtype == np.uint8:
         return 255.0
     if a.dtype == np.uint16:
         return 65535.0
+    scale_to_unit(a[..., :3] if a.ndim == 3 else a)  # refuses a float image off [0, 1]
     logger.info(
-        "Source dtype %s is min-max scaled into [0,1]; manual threshold is a "
-        "fraction of that range, not a gray level",
+        "Source dtype %s is on [0,1] already; manual threshold is a "
+        "fraction of that range",
         a.dtype,
     )
     return 1.0
@@ -250,6 +256,11 @@ def threshold_scalar(
     )
 
 
+#: Below this share of fitted pixels above an Otsu / Triangle cut, the fit split off a small bright
+#: population instead of fibers from background (the Java side's PooledThreshold uses the same).
+BRIGHT_OUTLIER_FRACTION = 0.01
+
+
 def resolve_threshold(
     arr,
     method,
@@ -300,6 +311,16 @@ def resolve_threshold(
     else:
         logger.warning("Unknown threshold method %r -- falling back to Otsu", method)
         t = skfilters.threshold_otsu(fit)
+    if method in ("otsu", "triangle") or (method == "project_otsu" and project_threshold_norm is None):
+        above = float(np.mean(np.asarray(fit) >= t)) if np.size(fit) else float("nan")
+        if above < BRIGHT_OUTLIER_FRACTION:
+            logger.warning(
+                "Only %.1f%% of the fitted pixels are above the %s cut, so it most likely separates a few"
+                " very bright pixels (debris, dust, a fold or saturated spots) from everything else;"
+                " use a Manual threshold or a project calibration fitted on clean tissue",
+                100.0 * above,
+                method,
+            )
     # Otsu / triangle / project_otsu resolve at runtime, so this is the only
     # record of what a given run actually cut at.
     logger.info(

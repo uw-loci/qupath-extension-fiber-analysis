@@ -359,7 +359,7 @@ public class FiberAnalysisWorkflow {
 
     /** @return how a run-wide threshold was obtained, for the run record */
     static String describeRunThreshold(PooledThreshold.Result r, int annotations) {
-        return String.format(
+        String text = String.format(
                 Locale.ROOT,
                 "%s pooled over %d annotation(s) on %d image(s): %d sample(s) of their analysis zones (%d px)",
                 "triangle".equals(r.method()) ? "Triangle" : "Otsu",
@@ -367,6 +367,24 @@ public class FiberAnalysisWorkflow {
                 r.images(),
                 r.regions(),
                 r.pixels());
+        String warning = PooledThreshold.brightOutlierWarning(r);
+        return warning == null ? text : text + ". WARNING: " + warning;
+    }
+
+    /**
+     * Logs a fitted threshold that was captured by a few very bright pixels and tells the user.
+     *
+     * @param r     the fitted threshold
+     * @param title notification title
+     * @return the warning, or null when the fit looks ordinary
+     */
+    public static String reportBrightOutliers(PooledThreshold.Result r, String title) {
+        String warning = PooledThreshold.brightOutlierWarning(r);
+        if (warning == null) return null;
+        String text = "The fitted threshold may be wrong: " + warning;
+        logger.warn("{}", text);
+        if (HeadlessFx.isReady()) HeadlessFx.runLater(() -> Dialogs.showWarningNotification(title, text));
+        return text;
     }
 
     public FiberAnalysisWorkflow(Object panel) {
@@ -522,6 +540,12 @@ public class FiberAnalysisWorkflow {
                     runThreshold = pooled.thresholdNorm();
                     runThresholdSource = describeRunThreshold(pooled, annotations.size());
                     pooledHere = true;
+                    String outliers = reportBrightOutliers(pooled, "Fiber Analysis");
+                    if (outliers != null) {
+                        List<String> notes = new ArrayList<>(runNotes);
+                        notes.add(outliers);
+                        runNotes = List.copyOf(notes);
+                    }
                 } catch (IOException e) {
                     logger.error("Could not fit a run-wide threshold", e);
                     HeadlessFx.runLater(() -> {
