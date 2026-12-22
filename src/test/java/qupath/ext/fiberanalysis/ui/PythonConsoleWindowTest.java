@@ -54,7 +54,7 @@ class PythonConsoleWindowTest {
             showing.set(Window.getWindows().stream()
                     .anyMatch(w -> w instanceof Stage s
                             && s.isShowing()
-                            && "Fiber Analysis -- Python Console".equals(s.getTitle())));
+                            && "Fiber Analysis - Python Console".equals(s.getTitle())));
             Window.getWindows().stream()
                     .filter(w -> w instanceof Stage)
                     .toList()

@@ -6,6 +6,18 @@ recorded in every result file.
 
 ## Unreleased
 
+### Changed
+
+- **Rebuild environment asks first, and is refused while a task runs.** Rebuild deleted the
+  environment at once, with no question, and stopped the Python worker even under a running
+  analysis. It now asks for confirmation (naming the folder it deletes), and refuses with a
+  message naming the running task. Between two tasks of one long analysis the worker reads as
+  free, so do not rebuild during an analysis.
+- **Python Console wording.** The window title is now `Fiber Analysis - Python Console` (was
+  `Fiber Analysis -- Python Console`), the save button reads **Save to File...** (was **Save to
+  file...**) and its file chooser is titled `Save Python Console Log`. With **Auto-scroll** off,
+  the view stays where you left it when new lines arrive (it jumped to the top).
+
 ### Added
 
 - **Ignore above**, in Section 2 of the Run dialog: one fixed source-channel gray level,

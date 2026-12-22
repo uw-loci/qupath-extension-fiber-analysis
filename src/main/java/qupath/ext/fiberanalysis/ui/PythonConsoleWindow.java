@@ -19,11 +19,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.LinkedList;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -48,7 +43,7 @@ import qupath.lib.gui.QuPathGUI;
  * the console, all buffered history is immediately visible.
  *
  * <p>Thread safety: {@link #appendMessage(String)} can be called from any
- * thread. Messages are queued in a lock-free {@link ConcurrentLinkedQueue} and
+ * thread. Messages are queued in a lock-free queue and
  * flushed to the JavaFX TextArea via coalesced {@code Platform.runLater()}
  * calls.
  *
@@ -60,13 +55,8 @@ public class PythonConsoleWindow {
 
     private static final Logger logger = LoggerFactory.getLogger(PythonConsoleWindow.class);
 
-    private static final int MAX_BUFFER_LINES = 10_000;
-    private static final int TRIM_AMOUNT = 2_000;
-    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss");
-
-    private static final ConcurrentLinkedQueue<String> messageQueue = new ConcurrentLinkedQueue<>();
-    private static final AtomicBoolean flushPending = new AtomicBoolean(false);
-    private static final LinkedList<String> lineBuffer = new LinkedList<>();
+    /** The console's lines; filled from any thread, drawn on the FX thread. */
+    private static final PythonConsoleBuffer buffer = new PythonConsoleBuffer(Platform::runLater);
 
     private static PythonConsoleWindow instance;
 
@@ -91,50 +81,24 @@ public class PythonConsoleWindow {
      * are retained, so opening the console late still shows the full history.
      */
     public static void appendMessage(String msg) {
-        if (msg == null) return;
-        String timestamp = LocalTime.now().format(TIME_FMT);
-        messageQueue.add("[" + timestamp + "] " + msg);
-        if (flushPending.compareAndSet(false, true)) {
-            // Headless guard: in `QuPath script` mode the JavaFX toolkit was
-            // never started, so Platform.runLater throws ISE. The queue is
-            // still useful (a later show() would flush it), but we must not
-            // bubble the failure -- this method is called from Appose's
-            // background thread to log every Python debug line, and we
-            // don't want to crash the entire run on a logging call.
-            if (qupath.ext.fiberanalysis.analysis.HeadlessFx.isReady()) {
-                Platform.runLater(PythonConsoleWindow::flushQueue);
-            } else {
-                // Reset so subsequent calls keep trying once FX is up.
-                flushPending.set(false);
-            }
-        }
+        buffer.append(msg);
     }
 
-    private static void flushQueue() {
-        flushPending.set(false);
-        String msg;
-        while ((msg = messageQueue.poll()) != null) {
-            lineBuffer.add(msg);
+    /**
+     * Draws one flush of the buffer: appends the new lines, or redraws everything when old
+     * lines were dropped. With auto-scroll off the view stays where the user left it.
+     */
+    private void draw(PythonConsoleBuffer.Change change) {
+        double scrollTop = textArea.getScrollTop();
+        if (change.trimmed()) {
+            textArea.setText(buffer.text());
+        } else {
+            textArea.appendText(change.appended());
         }
-        if (lineBuffer.size() > MAX_BUFFER_LINES) {
-            int toRemove = lineBuffer.size() - MAX_BUFFER_LINES + TRIM_AMOUNT;
-            for (int i = 0; i < toRemove && !lineBuffer.isEmpty(); i++) {
-                lineBuffer.removeFirst();
-            }
-        }
-        if (instance != null && instance.textArea != null) {
-            instance.rebuildTextArea();
-        }
-    }
-
-    private void rebuildTextArea() {
-        StringBuilder sb = new StringBuilder();
-        for (String line : lineBuffer) {
-            sb.append(line).append('\n');
-        }
-        textArea.setText(sb.toString());
         if (autoScrollCheck != null && autoScrollCheck.isSelected()) {
             textArea.positionCaret(textArea.getLength());
+        } else {
+            textArea.setScrollTop(scrollTop);
         }
     }
 
@@ -144,7 +108,7 @@ public class PythonConsoleWindow {
         if (qupath != null && qupath.getStage() != null) {
             stage.initOwner(qupath.getStage());
         }
-        stage.setTitle("Fiber Analysis -- Python Console");
+        stage.setTitle("Fiber Analysis - Python Console");
         stage.setWidth(800);
         stage.setHeight(500);
 
@@ -155,15 +119,14 @@ public class PythonConsoleWindow {
 
         Button clearBtn = new Button("Clear");
         clearBtn.setOnAction(e -> {
-            lineBuffer.clear();
-            messageQueue.clear();
+            buffer.clear();
             textArea.clear();
         });
 
         autoScrollCheck = new CheckBox("Auto-scroll");
         autoScrollCheck.setSelected(true);
 
-        Button saveBtn = new Button("Save to file...");
+        Button saveBtn = new Button("Save to File...");
         saveBtn.setOnAction(e -> saveToFile());
 
         ToolBar toolbar = new ToolBar(clearBtn, autoScrollCheck, saveBtn);
@@ -181,9 +144,10 @@ public class PythonConsoleWindow {
             stage.hide();
         });
 
-        if (!lineBuffer.isEmpty()) {
-            rebuildTextArea();
-        }
+        buffer.flush();
+        textArea.setText(buffer.text());
+        textArea.positionCaret(textArea.getLength());
+        buffer.setListener(this::draw);
     }
 
     /** Shows the console window and brings it to front. */
@@ -201,7 +165,7 @@ public class PythonConsoleWindow {
 
     private void saveToFile() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Save Python console log");
+        chooser.setTitle("Save Python Console Log");
         chooser.setInitialFileName("fiber_python_console.log");
         chooser.getExtensionFilters()
                 .addAll(
@@ -211,11 +175,7 @@ public class PythonConsoleWindow {
         File file = chooser.showSaveDialog(stage);
         if (file == null) return;
         try {
-            StringBuilder sb = new StringBuilder();
-            for (String line : lineBuffer) {
-                sb.append(line).append(System.lineSeparator());
-            }
-            Files.writeString(file.toPath(), sb.toString(), StandardCharsets.UTF_8);
+            Files.writeString(file.toPath(), buffer.text(System.lineSeparator()), StandardCharsets.UTF_8);
             logger.info("Python console log saved to: {}", file.getAbsolutePath());
         } catch (IOException ex) {
             logger.error("Failed to save console log: {}", ex.getMessage());
