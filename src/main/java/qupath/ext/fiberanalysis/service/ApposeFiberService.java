@@ -85,6 +85,9 @@ public class ApposeFiberService {
 
     private static ApposeFiberService instance;
 
+    /** What the worker is doing now; asked before the environment is rebuilt or deleted. */
+    private final ApposeActivity activity = new ApposeActivity();
+
     private Environment environment;
     // Read outside the synchronized methods by runTask()/isAvailable(); a
     // restart swaps the reference, so readers must not see a stale one.
@@ -479,8 +482,29 @@ public class ApposeFiberService {
         } catch (IOException e) {
             throw new IOException("Failed to load task script: " + scriptName, e);
         }
-        return ApposeTaskRunner.run(
-                TITLE, workerSource, scriptName, script, inputs, new ApposeTaskRunner.Options().maxAttempts(2));
+        try (ApposeActivity.Scope running = activity.begin(scriptName)) {
+            return ApposeTaskRunner.run(
+                    TITLE, workerSource, scriptName, script, inputs, new ApposeTaskRunner.Options().maxAttempts(2));
+        }
+    }
+
+    /** Whether a task or job is running on the Python worker. */
+    public boolean isBusy() {
+        return activity.isBusy();
+    }
+
+    /** The name of the running task or job, or null when the worker is free. */
+    public String getBusyScript() {
+        return activity.runningName();
+    }
+
+    /**
+     * Marks a job made of several tasks as running until the returned scope is closed.
+     *
+     * @param name what a person would call the job
+     */
+    public ApposeActivity.Scope beginJob(String name) {
+        return activity.begin(name);
     }
 
     /**

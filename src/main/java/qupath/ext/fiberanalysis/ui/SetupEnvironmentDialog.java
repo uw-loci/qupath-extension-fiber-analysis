@@ -93,7 +93,7 @@ public class SetupEnvironmentDialog {
 
         buildButton.setOnAction(e -> runBuild(false));
         buildButton.setTooltip(new Tooltip("Download and install the Python environment (" + ENV_SIZE + ")."));
-        rebuildButton.setOnAction(e -> runBuild(true));
+        rebuildButton.setOnAction(e -> confirmAndRebuild());
         rebuildButton.setTooltip(new Tooltip("Delete the environment at the location above and install it again."));
         closeButton.setOnAction(e -> stage.close());
 
@@ -154,6 +154,42 @@ public class SetupEnvironmentDialog {
                         : "Status: environment NOT built yet. Click Build to download dependencies "
                                 + "(this can take several minutes the first time).");
         buildButton.setDisable(built);
+    }
+
+    /**
+     * The Rebuild button: refused while an analysis runs, and confirmed, because it deletes
+     * the environment and stops the Python worker.
+     */
+    private void confirmAndRebuild() {
+        ApposeFiberService svc = ApposeFiberService.getInstance();
+        if (refusedWhileBusy(svc)) {
+            return;
+        }
+        boolean confirmed = qupath.fx.dialogs.Dialogs.showConfirmDialog(
+                "Fiber Analysis - Rebuild Environment",
+                "Rebuild stops the Python worker, deletes the environment at\n\n    "
+                        + ApposeFiberService.getEnvironmentPath()
+                        + "\n\nand downloads it again (" + ENV_SIZE + "). Continue?");
+        if (!confirmed || refusedWhileBusy(svc)) {
+            return;
+        }
+        runBuild(true);
+    }
+
+    /**
+     * Says why the environment cannot be rebuilt now, when an analysis is running.
+     *
+     * @return true when the rebuild was refused
+     */
+    private boolean refusedWhileBusy(ApposeFiberService svc) {
+        String refusal = qupath.ext.fiberanalysis.service.ApposeActivity.refusal(
+                "rebuild the Fiber Analysis Python environment", svc.getBusyScript());
+        if (refusal == null) {
+            return false;
+        }
+        logger.warn(refusal);
+        statusLabel.setText(refusal);
+        return true;
     }
 
     private void runBuild(boolean forceRebuild) {
