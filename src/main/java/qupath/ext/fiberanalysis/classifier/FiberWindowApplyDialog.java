@@ -414,7 +414,10 @@ public final class FiberWindowApplyDialog {
         }
         applyBtn.setDisable(true);
         var progress = new ClassifierProgress(gui.getStage(), TITLE);
-        Thread worker = new Thread(() -> runApply(model, settings, progress), "fiber-window-apply");
+        Thread worker = new Thread(
+                () -> qupath.ext.fiberanalysis.service.ApposeFiberService.getInstance()
+                        .runAsJob("Apply window classifier", () -> runApply(model, settings, progress)),
+                "fiber-window-apply");
         worker.setDaemon(true);
         worker.start();
     }

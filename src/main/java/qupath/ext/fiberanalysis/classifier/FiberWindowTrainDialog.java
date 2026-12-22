@@ -505,7 +505,10 @@ public final class FiberWindowTrainDialog {
         }
         trainBtn.setDisable(true);
         var progress = new ClassifierProgress(gui.getStage(), TITLE);
-        Thread worker = new Thread(() -> runTraining(settings, progress), "fiber-window-train");
+        Thread worker = new Thread(
+                () -> qupath.ext.fiberanalysis.service.ApposeFiberService.getInstance()
+                        .runAsJob("Train window classifier", () -> runTraining(settings, progress)),
+                "fiber-window-train");
         worker.setDaemon(true);
         worker.start();
     }

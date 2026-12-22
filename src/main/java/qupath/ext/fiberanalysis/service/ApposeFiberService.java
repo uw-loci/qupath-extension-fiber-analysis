@@ -499,6 +499,19 @@ public class ApposeFiberService {
     }
 
     /**
+     * Runs a job made of several tasks, counted as running for its whole length (also between
+     * two of its tasks), so the environment is not rebuilt under it.
+     *
+     * @param name what a person would call the job
+     * @param body the job
+     */
+    public void runAsJob(String name, Runnable body) {
+        try (ApposeActivity.Scope job = activity.begin(name)) {
+            body.run();
+        }
+    }
+
+    /**
      * Marks a job made of several tasks as running until the returned scope is closed.
      *
      * @param name what a person would call the job

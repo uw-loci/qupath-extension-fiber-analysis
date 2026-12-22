@@ -118,15 +118,16 @@ public final class FiberDensityMapWorkflow {
         ProgressUi progress = new ProgressUi(owner);
         HeadlessFx.runLater(progress::show);
 
+        Runnable workerWork = () -> {
+            List<ProjectImageEntry<BufferedImage>> made = new ArrayList<>();
+            try {
+                runWorker(spec, entries, project, progress, made);
+            } finally {
+                complete(onComplete, List.copyOf(made));
+            }
+        };
         Thread worker = new Thread(
-                () -> {
-                    List<ProjectImageEntry<BufferedImage>> made = new ArrayList<>();
-                    try {
-                        runWorker(spec, entries, project, progress, made);
-                    } finally {
-                        complete(onComplete, List.copyOf(made));
-                    }
-                },
+                () -> ApposeFiberService.getInstance().runAsJob("Fiber density map", workerWork),
                 "FiberDensityMap-Worker");
         worker.setDaemon(true);
         worker.start();

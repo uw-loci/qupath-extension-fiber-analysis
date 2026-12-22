@@ -443,74 +443,75 @@ public final class FiberCalibrationDialog {
         progressBar.setProgress(0);
         statusLabel.setText("Starting calibration...");
 
-        Thread worker = new Thread(
-                () -> {
-                    try {
-                        // Start the Python service (and build it on first use, as confirmed above).
-                        ApposeFiberService.getInstance()
-                                .initialize(msg -> Platform.runLater(() -> statusLabel.setText(msg)));
-                        FiberCalibrationRunner.CalibrationResult result =
-                                FiberCalibrationRunner.run(project, cfg, new FiberCalibrationRunner.ProgressCallback() {
-                                    @Override
-                                    public void update(String message, int completed, int total) {
-                                        double frac = total > 0 ? (double) completed / total : 0.0;
-                                        Platform.runLater(() -> {
-                                            statusLabel.setText(message);
-                                            progressBar.setProgress(frac);
-                                        });
-                                    }
-
-                                    @Override
-                                    public boolean isCancelled() {
-                                        return cancelled.get();
-                                    }
+        Runnable workerWork = () -> {
+            try {
+                // Start the Python service (and build it on first use, as confirmed above).
+                ApposeFiberService.getInstance().initialize(msg -> Platform.runLater(() -> statusLabel.setText(msg)));
+                FiberCalibrationRunner.CalibrationResult result =
+                        FiberCalibrationRunner.run(project, cfg, new FiberCalibrationRunner.ProgressCallback() {
+                            @Override
+                            public void update(String message, int completed, int total) {
+                                double frac = total > 0 ? (double) completed / total : 0.0;
+                                Platform.runLater(() -> {
+                                    statusLabel.setText(message);
+                                    progressBar.setProgress(frac);
                                 });
-                        Platform.runLater(() -> {
-                            progressBar.setProgress(1.0);
-                            statusLabel.setText(String.format(
-                                    "Done. threshold=%.4f (normalized), regions=%d, pixels=%d. Saved to %s",
-                                    result.thresholdNormalised,
-                                    result.regionsUsed,
-                                    result.pixelsUsed,
-                                    result.calibrationFile.getFileName()));
-                            if (result.warning != null) {
-                                Dialogs.showWarningNotification(
-                                        TITLE,
-                                        String.format(
-                                                java.util.Locale.ROOT,
-                                                "Saved calibration '%s' (threshold %.4f), but the fitted threshold may"
-                                                        + " be wrong: %s",
-                                                cfg.calibrationName,
-                                                result.thresholdNormalised,
-                                                result.warning));
-                            } else {
-                                Dialogs.showInfoNotification(
-                                        TITLE,
-                                        String.format(
-                                                "Saved calibration '%s' -- threshold=%.4f across %d regions",
-                                                cfg.calibrationName, result.thresholdNormalised, result.regionsUsed));
                             }
-                            runBtn.setDisable(false);
+
+                            @Override
+                            public boolean isCancelled() {
+                                return cancelled.get();
+                            }
                         });
-                    } catch (CancellationException ce) {
-                        logger.info("Calibration '{}' canceled: {}", cfg.calibrationName, ce.getMessage());
-                        Platform.runLater(() -> {
-                            progressBar.setProgress(0);
-                            statusLabel.setText("Canceled. Nothing was written.");
-                            runBtn.setDisable(false);
-                            Dialogs.showInfoNotification(
-                                    TITLE, "Calibration '" + cfg.calibrationName + "' canceled. Nothing was written.");
-                        });
-                    } catch (Exception ex) {
-                        logger.error("Calibration failed", ex);
-                        Platform.runLater(() -> {
-                            progressBar.setProgress(0);
-                            statusLabel.setText("Calibration failed: " + ex.getMessage());
-                            runBtn.setDisable(false);
-                            Dialogs.showErrorMessage(TITLE, ex.getMessage());
-                        });
+                Platform.runLater(() -> {
+                    progressBar.setProgress(1.0);
+                    statusLabel.setText(String.format(
+                            "Done. threshold=%.4f (normalized), regions=%d, pixels=%d. Saved to %s",
+                            result.thresholdNormalised,
+                            result.regionsUsed,
+                            result.pixelsUsed,
+                            result.calibrationFile.getFileName()));
+                    if (result.warning != null) {
+                        Dialogs.showWarningNotification(
+                                TITLE,
+                                String.format(
+                                        java.util.Locale.ROOT,
+                                        "Saved calibration '%s' (threshold %.4f), but the fitted threshold may"
+                                                + " be wrong: %s",
+                                        cfg.calibrationName,
+                                        result.thresholdNormalised,
+                                        result.warning));
+                    } else {
+                        Dialogs.showInfoNotification(
+                                TITLE,
+                                String.format(
+                                        "Saved calibration '%s' -- threshold=%.4f across %d regions",
+                                        cfg.calibrationName, result.thresholdNormalised, result.regionsUsed));
                     }
-                },
+                    runBtn.setDisable(false);
+                });
+            } catch (CancellationException ce) {
+                logger.info("Calibration '{}' canceled: {}", cfg.calibrationName, ce.getMessage());
+                Platform.runLater(() -> {
+                    progressBar.setProgress(0);
+                    statusLabel.setText("Canceled. Nothing was written.");
+                    runBtn.setDisable(false);
+                    Dialogs.showInfoNotification(
+                            TITLE, "Calibration '" + cfg.calibrationName + "' canceled. Nothing was written.");
+                });
+            } catch (Exception ex) {
+                logger.error("Calibration failed", ex);
+                Platform.runLater(() -> {
+                    progressBar.setProgress(0);
+                    statusLabel.setText("Calibration failed: " + ex.getMessage());
+                    runBtn.setDisable(false);
+                    Dialogs.showErrorMessage(TITLE, ex.getMessage());
+                });
+            }
+        };
+        Thread worker = new Thread(
+                () -> qupath.ext.fiberanalysis.service.ApposeFiberService.getInstance()
+                        .runAsJob("Fiber calibration", workerWork),
                 "FiberCalibration");
         worker.setDaemon(true);
         worker.start();

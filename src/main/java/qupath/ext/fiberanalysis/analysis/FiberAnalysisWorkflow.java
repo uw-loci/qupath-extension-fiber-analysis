@@ -447,8 +447,10 @@ public class FiberAnalysisWorkflow {
             }
         });
 
-        Thread worker =
-                new Thread(() -> runWorker(params, annotations, imageData, qupath, progress), "FiberAnalysis-Worker");
+        Thread worker = new Thread(
+                () -> ApposeFiberService.getInstance()
+                        .runAsJob("Fiber analysis", () -> runWorker(params, annotations, imageData, qupath, progress)),
+                "FiberAnalysis-Worker");
         worker.setDaemon(true);
         worker.start();
         return worker;
