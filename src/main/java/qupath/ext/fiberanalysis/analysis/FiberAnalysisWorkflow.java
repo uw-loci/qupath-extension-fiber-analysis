@@ -1327,7 +1327,7 @@ public class FiberAnalysisWorkflow {
             int tileFullW = full[2];
             int tileFullH = full[3];
             // A tile clear of the zone holds no window that counts; reading and
-            // analysing it cost about a minute each on PDAC_1.
+            // analyzing it would cost time for nothing.
             if (!tileTouchesZone(zoneGeom, tileFullX, tileFullY, tileFullW, tileFullH)) {
                 skipped++;
                 est.unitCompleted();

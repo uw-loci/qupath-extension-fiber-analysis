@@ -249,9 +249,8 @@ def _check_features(x, feature_names, rep):
             rep.exclude(name, "every value is missing")
             continue
         if nan_frac > MAX_NAN_FRACTION:
-            # Never impute silently. On the MH_Colon run tortuosity_median was
-            # null in 7,891 of 7,935 scored windows; imputing it would have
-            # produced a confident number from almost no data.
+            # Never impute silently: a feature missing in most windows would
+            # give a confident number from almost no data.
             rep.exclude(name, f"missing in {100 * nan_frac:.1f}% of windows (limit {100 * MAX_NAN_FRACTION:.0f}%)")
             continue
         vals = col[finite]

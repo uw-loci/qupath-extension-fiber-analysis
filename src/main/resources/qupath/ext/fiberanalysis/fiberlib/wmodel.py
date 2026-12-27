@@ -8,9 +8,9 @@ without it.
 Three things here are deliberate and worth stating.
 
 **HistGradientBoosting by default.** It handles NaN natively, and "this
-measurement is undefined in this window" is both common and informative: on
-the real MH_Colon run tortuosity_median was null in 7,891 of 7,935 scored
-windows. A RandomForest needs the gaps filled first, so when one is asked for
+measurement is undefined in this window" is both common and informative:
+tortuosity_median, for one, is undefined in most windows of sparse tissue. A
+RandomForest needs the gaps filled first, so when one is asked for
 the median is imputed AND a `<feature>_isnan` indicator column is appended, so
 the imputation stays visible to the model and to the reader rather than being
 quietly papered over.

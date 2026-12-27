@@ -71,7 +71,7 @@ def _opt(name, default):
 
 
 # The threshold can land only on a bin, and data can fill a small part of full
-# scale: a liver PolScope retardance image spans 200-470 of 65535, about 16 bins
+# scale: a retardance image can span 200-470 of 65535, about 16 bins
 # of 4096. 65536 bins resolve 16-bit data to one gray level.
 HIST_BINS = 65536
 

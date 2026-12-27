@@ -49,9 +49,8 @@ def skeletonize_and_tangents(fiber_mask, grad_sigma=1.0, tensor_sigma=4.0):
     ``min_pixels`` angled pixels, defaulting to 10% of the window AREA -- a
     threshold inherited from ppm_library, where the orientation map is dense.
     A skeleton is one pixel wide, so a skeleton-only field could never reach
-    10% of an area unless fibers were packed ten pixels apart: on the
-    MH_Colon run that gate left 7,891 of 7,935 scored windows with a null
-    mean_angle_deg and order_parameter.
+    10% of an area unless fibers were packed ten pixels apart, so the gate
+    left almost every window with a null mean_angle_deg and order_parameter.
 
     Orientation comes from the structure tensor of the smoothed fiber mask,
     integrated over ``tensor_sigma``, and NOT from the gradient at the

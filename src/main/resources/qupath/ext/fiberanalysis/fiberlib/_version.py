@@ -128,7 +128,7 @@ __version__ = "0.4.14"
 #     threshold inherited from ppm_library, where the orientation map is
 #     dense. A one-pixel-wide skeleton can never reach it, so the axial stats
 #     were silently dropped: 7,891 of the 7,935 scored windows on the
-#     MH_Colon run carried a null mean_angle_deg and order_parameter.
+#     real run carried a null mean_angle_deg and order_parameter.
 #   - straightness.compute_radon_scalar: the angular profile was
 #     sino.sum(axis=0). The Radon transform conserves mass, so every column of
 #     the sinogram sums to the same total and that profile is constant in
@@ -296,8 +296,8 @@ __version__ = "0.4.14"
 #   impossible: fewer than 3 slides, a class on fewer than 2 slides, a class
 #   under 30 windows. It excludes and NAMES features rather than imputing
 #   them -- a constant column, one missing in more than 20% of windows
-#   (tortuosity_median was null in 7,891 of 7,935 windows on the real
-#   MH_Colon run), and an exact duplicate, which is what hdm is of
+#   (tortuosity_median was null in 7,891 of 7,935 windows on one real
+#   run), and an exact duplicate, which is what hdm is of
 #   fiber_coverage_percent in every sidecar written to date. A test asserts
 #   every blocking message states a number and is long enough to act on.
 
@@ -524,7 +524,7 @@ __version__ = "0.4.14"
 #     window also carries the value at each distance alone
 #     (``per_window_by_distance``; windows.json ``texture_by_distance``), next
 #     to the average over all of them, which is unchanged.
-#   - Same results, less work, measured on a 7830 px PDAC_1 tile:
+#   - Same results, less work, measured on a 7830 px tissue tile:
 #     segmentation.pick_channel takes HSV V as the channel maximum instead of
 #     converting the whole tile to HSV (24 s); compute_skeleton_tortuosity
 #     reuses the pipeline's skeleton (8 s); the annotation and per-window gap
@@ -532,7 +532,7 @@ __version__ = "0.4.14"
 #     one value scalar.
 #
 # 0.4.4 (2026-10-26):
-#   - Same results, less work, measured on the same PDAC_1 tile (105 s -> 88 s,
+#   - Same results, less work, measured on the same tissue tile (105 s -> 88 s,
 #     every windows.json and results.json value identical):
 #     straightness._trace_links looks each skeleton pixel's neighbours up in an
 #     8-bit mask built once with numpy instead of indexing the array per
@@ -554,7 +554,7 @@ __version__ = "0.4.14"
 #     texture.quantise(value_range)) instead of the full 0-65535. 0 for the
 #     maximum keeps the full scale, and its values do not change.
 #   - results.json texture block: gray_min, gray_max, levels_holding_99pct,
-#     fiber_gray_p1, fiber_gray_p99, clipped_percent. On a 7830 px PDAC_1
+#     fiber_gray_p1, fiber_gray_p99, clipped_percent. On a 7830 px tissue
 #     tile, 5 of 16 levels held 99% of fiber pixels at full scale and 15 of 16
 #     on the fibers' own 1st-99th percentile range; a default run's
 #     windows.json is unchanged from 0.4.5.
@@ -569,7 +569,7 @@ __version__ = "0.4.14"
 #     ring code per pixel and two 256-entry tables; trace_fibers builds the
 #     code once; _trace_links converts flat indices to (y, x) in one numpy
 #     call. Output is bit-identical (198,672 fibers and 729 window traces on a
-#     7830 px PDAC_1 tile); the tile went 85.8 -> 81.6 s on Linux.
+#     7830 px tissue tile); the tile went 85.8 -> 81.6 s on Linux.
 
 # 0.4.9 (2026-11-27):
 #   - segmentation.load_existing_mask reads .png as well as .tif/.npy/.npz,
