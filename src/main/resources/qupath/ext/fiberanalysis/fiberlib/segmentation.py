@@ -379,6 +379,7 @@ def segment_internal(
     manual_response_threshold=0.1,
     return_threshold=False,
     ignore_above=0,
+    details=None,
 ):
     """Internal fiber segmenter. See module docstring for parameters.
 
@@ -403,6 +404,10 @@ def segment_internal(
 
     ``fit_mask`` limits the pixels Otsu / triangle are fitted on (see
     :func:`threshold_scalar`); the mask itself still covers the whole image.
+
+    ``details``, when a dict, receives ``scalar`` (the values the cut was applied
+    to), ``cut`` and ``full_scale`` (as with ``return_threshold``), for the run
+    checks in :mod:`fiberlib.checks`.
 
     Scale contract: with no ridge filter the scalar keeps the source image's
     absolute scale, so ``manual_threshold`` is a gray level in the image's own
@@ -454,6 +459,8 @@ def segment_internal(
         mask &= ~ignored
     if min_fiber_area_px > 0:
         mask = skmorph.remove_small_objects(mask, min_size=int(min_fiber_area_px))
+    if details is not None:
+        details.update(scalar=normed, cut=float(cut), full_scale=float(manual_full_scale), response=response)
     if return_threshold:
         return mask.astype(bool), cut, float(manual_full_scale), float(normed.max())
     return mask.astype(bool)

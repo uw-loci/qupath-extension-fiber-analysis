@@ -24,7 +24,7 @@ forgetting the bump means users keep running stale Python.
     expectations).
 """
 
-__version__ = "0.4.11"
+__version__ = "0.4.12"
 
 # 0.2.2 (2026-05-27):
 #   - io.py: per-window `included` flag (False when the parent script set
@@ -610,3 +610,12 @@ __version__ = "0.4.11"
 #     signal density and intensity coherence (mean over the kept pixels);
 #     preview_segmentation.py, fit_glcm_range.py, window_features.py pass the
 #     value on.
+
+# 0.4.12 (2026-12-26):
+#   - NEW checks.py: measures what the run checks need on the analyzed pixels:
+#     a histogram of the values the threshold was applied to (zone minus ignored
+#     pixels and never-imaged 16 x 16 blocks), zone pixels in never-imaged
+#     blocks, and fiber pixels at the data type's maximum.
+#   - segment_internal(details=): hands back the thresholded values and the cut.
+#   - pipeline.analyze returns out["check_inputs"]; run_fiber_analysis.py sends
+#     it as check_inputs_json. results.json and every result value are unchanged.

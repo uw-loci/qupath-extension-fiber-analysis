@@ -156,6 +156,7 @@ try:
 
     _payload = json.dumps(fiberlib.sanitize_json(out["result"]))
     task.outputs["result_json"] = _payload  # noqa: F821
+    task.outputs["check_inputs_json"] = json.dumps(out.get("check_inputs") or {})  # noqa: F821
     logger.info("Fiber analysis complete")
 
 except Exception as e:

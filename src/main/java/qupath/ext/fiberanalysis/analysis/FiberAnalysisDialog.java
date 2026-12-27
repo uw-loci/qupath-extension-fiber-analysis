@@ -112,6 +112,10 @@ public final class FiberAnalysisDialog {
     private Spinner<Integer> manualThresholdSpinner;
     private Label manualThreshLabel;
     private Spinner<Double> manualResponseSpinner;
+
+    /** True while the dialog itself moves the Manual threshold, which is not the user setting it. */
+    private boolean clampingThreshold;
+
     private Label calibrationWarning;
     /** True once every section exists, so the parameters can be read from the controls. */
     private boolean sectionsBuilt;
@@ -440,7 +444,12 @@ public final class FiberAnalysisDialog {
         var factory = (SpinnerValueFactory.IntegerSpinnerValueFactory) manualThresholdSpinner.getValueFactory();
         factory.setMax(max);
         if (manualThresholdSpinner.getValue() != null && manualThresholdSpinner.getValue() > max) {
-            factory.setValue(max);
+            clampingThreshold = true;
+            try {
+                factory.setValue(max);
+            } finally {
+                clampingThreshold = false;
+            }
         }
         if (manualThreshLabel != null) {
             manualThreshLabel.setText(ridgeFilterOn() ? "Response cutoff (0-1):" : "Manual threshold (0-" + max + "):");
@@ -906,6 +915,13 @@ public final class FiberAnalysisDialog {
                 FiberAnalysisPreferences.manualResponseThresholdProperty().get(),
                 0.01));
         manualResponseSpinner.setEditable(true);
+        // The image a Manual threshold is set on, for the wrong-kind-of-image run check.
+        javafx.beans.value.ChangeListener<Object> thresholdSetHere = (obs, was, now) -> {
+            if (!clampingThreshold && gui != null)
+                AnalysisChecks.recordManualThresholdImage(gui.getImageData(), internalChannelCombo.getValue());
+        };
+        manualThresholdSpinner.valueProperty().addListener(thresholdSetHere);
+        manualResponseSpinner.valueProperty().addListener(thresholdSetHere);
         // The factory's default format shows two decimals, so 0.002 would read as 0.
         manualResponseSpinner.getValueFactory().setConverter(new javafx.util.converter.DoubleStringConverter());
         applyTooltip(

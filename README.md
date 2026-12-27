@@ -221,8 +221,9 @@ and `threshold.json` (see the next section; a run with **Use existing
 fiber mask** has no threshold and writes `existing_mask.json` instead,
 which records what made the mask), `run_notes.txt` when the
 run has something to report (a batch's pixel-size choice, a texture
-warning), and one subfolder per annotation, `annotation_NNN_<name>/`.
-Filenames are ASCII.
+warning, the run checks' message), `checks.json` (every run check and its
+outcome; the guide's "Run checks" section), and one subfolder per annotation,
+`annotation_NNN_<name>/`. Filenames are ASCII.
 
 Per-annotation files (the PNGs only when their Output box is ticked):
 

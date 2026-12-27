@@ -57,6 +57,8 @@ import org.locationtech.jts.geom.prep.PreparedGeometryFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import qupath.ext.fiberanalysis.FiberAnalysisExtension;
+import qupath.ext.fiberanalysis.checks.RunChecks;
+import qupath.ext.fiberanalysis.preferences.FiberAnalysisPreferences;
 import qupath.ext.fiberanalysis.service.ApposeFiberService;
 import qupath.fx.dialogs.Dialogs;
 import qupath.lib.common.ColorTools;
@@ -118,6 +120,16 @@ public class FiberAnalysisWorkflow {
 
     /** False when a batch compares thresholds across the project once, at its end. */
     private volatile boolean checkProjectThresholds = true;
+
+    /** The run checks; a batch supplies one for all its images and announces it at its end. */
+    private volatile AnalysisChecks.Collector runChecks;
+
+    private volatile boolean announceChecks = true;
+
+    /** The image a Manual or pooled threshold was set on, for G3; null to work it out. */
+    private volatile RunChecks.ImageKind thresholdKind;
+
+    private volatile String thresholdKindName;
 
     private static final Logger logger = LoggerFactory.getLogger(FiberAnalysisWorkflow.class);
 
@@ -224,6 +236,31 @@ public class FiberAnalysisWorkflow {
      */
     public FiberAnalysisWorkflow withRunNotes(List<String> notes) {
         this.runNotes = List.copyOf(notes);
+        return this;
+    }
+
+    /**
+     * Record this run's checks with a batch's collector, which shows one message for the batch.
+     *
+     * @param checks the batch's collector
+     * @return this workflow
+     */
+    FiberAnalysisWorkflow withChecks(AnalysisChecks.Collector checks) {
+        this.runChecks = checks;
+        this.announceChecks = false;
+        return this;
+    }
+
+    /**
+     * The image the threshold was set on, for the wrong-kind-of-image check.
+     *
+     * @param kind its kind
+     * @param name its name, for the message
+     * @return this workflow
+     */
+    FiberAnalysisWorkflow withThresholdImage(RunChecks.ImageKind kind, String name) {
+        this.thresholdKind = kind;
+        this.thresholdKindName = name;
         return this;
     }
 
@@ -379,11 +416,25 @@ public class FiberAnalysisWorkflow {
      * @return the warning, or null when the fit looks ordinary
      */
     public static String reportBrightOutliers(PooledThreshold.Result r, String title) {
+        return reportBrightOutliers(r, title, null);
+    }
+
+    /**
+     * As {@link #reportBrightOutliers(PooledThreshold.Result, String)}, but when the run's debris
+     * check is on the warning joins the run's one checks message instead of showing now.
+     *
+     * @param r      the fitted threshold
+     * @param title  notification title
+     * @param checks the run's checks, or null
+     * @return the warning, or null when the fit looks ordinary
+     */
+    static String reportBrightOutliers(PooledThreshold.Result r, String title, AnalysisChecks.Collector checks) {
         String warning = PooledThreshold.brightOutlierWarning(r);
         if (warning == null) return null;
         String text = "The fitted threshold may be wrong: " + warning;
         logger.warn("{}", text);
-        if (HeadlessFx.isReady()) HeadlessFx.runLater(() -> Dialogs.showWarningNotification(title, text));
+        if (checks != null && checks.takesFitDebris()) checks.addFitDebris(text);
+        else if (HeadlessFx.isReady()) HeadlessFx.runLater(() -> Dialogs.showWarningNotification(title, text));
         return text;
     }
 
@@ -510,6 +561,12 @@ public class FiberAnalysisWorkflow {
                 return;
             }
 
+            if (runChecks == null)
+                runChecks = new AnalysisChecks.Collector(FiberAnalysisPreferences.runCheckSettings());
+            List<RunChecks.Finding> checkFindings = new ArrayList<>();
+            String imageName = imageNameOf(imageData);
+            checkFindings.addAll(wrongImageCheck(params, imageData, imageName));
+
             // Compute the parameter fingerprint once -- same hash for every
             // annotation in the run (PI M3). Stable hex prefix of SHA-256 over
             // a sorted-key JSON serialisation of the input parameters.
@@ -542,7 +599,7 @@ public class FiberAnalysisWorkflow {
                     runThreshold = pooled.thresholdNorm();
                     runThresholdSource = describeRunThreshold(pooled, annotations.size());
                     pooledHere = true;
-                    String outliers = reportBrightOutliers(pooled, "Fiber Analysis");
+                    String outliers = reportBrightOutliers(pooled, "Fiber Analysis", runChecks);
                     if (outliers != null) {
                         List<String> notes = new ArrayList<>(runNotes);
                         notes.add(outliers);
@@ -653,6 +710,12 @@ public class FiberAnalysisWorkflow {
                             runOne(params, ann, i, imageData, pixelSizeUm, outputRoot, paramsHash, progress);
                     AnnotationResult res = shot.result;
                     annotationSummaries.add(res.summaryMetrics());
+                    checkFindings.addAll(AnalysisChecks.evaluate(
+                            imageName + " / " + annName,
+                            shot.measured,
+                            res.outputDir().resolve("windows.json"),
+                            params.windowEnabled(),
+                            runChecks.settings()));
                     completed++;
                     annEstimator.unitCompleted();
                     progress.setEstimate(annEstimator, "annotations");
@@ -752,6 +815,9 @@ public class FiberAnalysisWorkflow {
             long ms = System.currentTimeMillis() - t0;
             logger.info("Fiber Analysis run complete: {} ok, {} failed, {} ms", completed, failed, ms);
 
+            runChecks.recordRun(outputRoot, checkFindings);
+            if (announceChecks) runChecks.announce("Fiber Analysis");
+
             ProjectImageEntry<BufferedImage> entry = ProjectThresholds.entryOf(projectAtLaunch, imageData);
             // An existing mask replaces the threshold, so it is what the entry records; a
             // threshold left from an earlier run would no longer describe these detections.
@@ -831,12 +897,68 @@ public class FiberAnalysisWorkflow {
         final AnnotationResult result;
         final String runId;
         final List<PathObject> collagen;
+        final AnalysisChecks.Measured measured;
 
-        OneShotResult(AnnotationResult result, String runId, List<PathObject> collagen) {
+        OneShotResult(
+                AnnotationResult result, String runId, List<PathObject> collagen, AnalysisChecks.Measured measured) {
             this.result = result;
             this.runId = runId;
             this.collagen = collagen;
+            this.measured = measured;
         }
+    }
+
+    /** @return the image's name for messages */
+    static String imageNameOf(ImageData<BufferedImage> imageData) {
+        try {
+            String n = imageData.getServer().getMetadata().getName();
+            if (n != null && !n.isBlank()) return n;
+        } catch (Exception ex) {
+            logger.debug("No image name: {}", ex.getMessage());
+        }
+        return "image";
+    }
+
+    /**
+     * G3 for one image: compares it with the image the threshold was set on.
+     *
+     * <p>Manual: the image the dialog's threshold was last set on (recorded when it changes).
+     * Calibrated: the images the calibration was fitted on. Otsu or Triangle: the first image of the
+     * run or batch.
+     */
+    private List<RunChecks.Finding> wrongImageCheck(
+            FiberAnalysisParams params, ImageData<BufferedImage> imageData, String imageName) {
+        var settings = runChecks.settings();
+        var kind = AnalysisChecks.kindOf(imageData, params.internalChannel());
+        var ref = thresholdKind;
+        String refName = thresholdKindName;
+        boolean internal = !"existing".equalsIgnoreCase(params.segSource());
+        if (!internal) {
+            return List.of(new RunChecks.Finding(
+                    RunChecks.Guard.WRONG_IMAGE,
+                    imageName,
+                    settings.isOn(RunChecks.Guard.WRONG_IMAGE) ? RunChecks.Status.NOT_CHECKED : RunChecks.Status.OFF,
+                    Double.NaN,
+                    Double.NaN,
+                    "",
+                    "the fiber mask is an existing mask, not a threshold"));
+        }
+        if (ref == null) {
+            String m = params.thresholdMethod() == null ? "" : params.thresholdMethod();
+            if (m.startsWith("Project")) {
+                ref = AnalysisChecks.calibrationKind(params.projectCalibrationName(), projectDirAtLaunch);
+                refName = "the images of calibration '" + params.projectCalibrationName() + "'";
+            } else if ("Manual".equalsIgnoreCase(m)) {
+                ref = AnalysisChecks.manualThresholdKind();
+                refName = AnalysisChecks.manualThresholdImageName();
+            } else {
+                ref = kind;
+                refName = imageName;
+            }
+        }
+        Map<String, RunChecks.ImageKind> one = new LinkedHashMap<>();
+        one.put(imageName, kind);
+        return RunChecks.wrongImage(ref, refName, one, settings);
     }
 
     /**
@@ -1093,7 +1215,8 @@ public class FiberAnalysisWorkflow {
 
         AnnotationResult annRes = new AnnotationResult(
                 index, displayName(annotation, index), annDir, overlays, summary, rx, ry, rw, rh, ds, server.getPath());
-        return new OneShotResult(annRes, runId, collagen);
+        return new OneShotResult(
+                annRes, runId, collagen, AnalysisChecks.Measured.parse(task.outputs.get("check_inputs_json")));
     }
 
     /**
@@ -1160,6 +1283,7 @@ public class FiberAnalysisWorkflow {
         Map<Long, JsonObject> mergedByPos = new LinkedHashMap<>();
         Set<Long> coreOwned = new HashSet<>();
         List<Map<String, Double>> tileScalars = new ArrayList<>();
+        AnalysisChecks.Measured tiledMeasured = null;
         List<Integer> tileWindowCounts = new ArrayList<>();
         // Grid index each successful tile came from: a failed tile adds nothing
         // to the three lists, so their index stops matching the grid's.
@@ -1286,6 +1410,8 @@ public class FiberAnalysisWorkflow {
                 deleteRegionImage(tileExisting);
                 tileWindowCounts.add(kept);
                 tileScalars.add(flattenScalars(result));
+                AnalysisChecks.Measured tm = AnalysisChecks.Measured.parse(task.outputs.get("check_inputs_json"));
+                if (tm != null) tiledMeasured = tm.plus(tiledMeasured);
                 tileIndices.add(t);
             } catch (Exception ex) {
                 failed++;
@@ -1377,7 +1503,7 @@ public class FiberAnalysisWorkflow {
                 (int) Math.round(coveredH * ds),
                 ds,
                 server.getPath());
-        return new OneShotResult(annRes, runId, collagen);
+        return new OneShotResult(annRes, runId, collagen, tiledMeasured);
     }
 
     /**

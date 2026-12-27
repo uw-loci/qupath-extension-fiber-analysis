@@ -507,6 +507,8 @@ public final class FiberAnalysisBatchDialog {
                 return;
             }
             FiberAnalysisParams runParams = params;
+            AnalysisChecks.Collector checks = new AnalysisChecks.Collector(
+                    qupath.ext.fiberanalysis.preferences.FiberAnalysisPreferences.runCheckSettings());
             List<String> notes = new ArrayList<>();
             String areaNote = searchAreaNote(params);
             if (areaNote != null) notes.add(areaNote);
@@ -563,7 +565,7 @@ public final class FiberAnalysisBatchDialog {
                         PooledThreshold.Result pooled =
                                 FiberAnalysisWorkflow.poolForRun(runParams, regions, work, null);
                         batchThreshold = pooled.thresholdNorm();
-                        FiberAnalysisWorkflow.reportBrightOutliers(pooled, "Fiber Analysis Batch");
+                        FiberAnalysisWorkflow.reportBrightOutliers(pooled, "Fiber Analysis Batch", checks);
                         batchThresholdSource =
                                 FiberAnalysisWorkflow.describeRunThreshold(pooled, nAnn) + ", batch " + batchStamp;
                         logger.info(
@@ -613,6 +615,24 @@ public final class FiberAnalysisBatchDialog {
             }
             final GlcmRange.Fit batchRange = fittedRange;
             List<ProjectImageEntry<BufferedImage>> ran = new ArrayList<>();
+            // G8: the pixel size each image is analyzed at.
+            java.util.Map<String, Double> analysedPx = new java.util.LinkedHashMap<>();
+            java.util.Map<String, String> runSettings = new java.util.LinkedHashMap<>();
+            for (ProjectImageEntry<BufferedImage> entry : entries) {
+                FiberAnalysisParams ep = paramsFor.apply(entry);
+                analysedPx.put(
+                        entry.getImageName(),
+                        ownPx.getOrDefault(entry, Double.NaN) * Math.max(1.0, ep.analysisDownsample()));
+                runSettings.put(
+                        entry.getImageName(), FiberAnalysisWorkflow.computeParamsHash(ep.withAnalysisDownsample(1.0)));
+            }
+            var mixed =
+                    qupath.ext.fiberanalysis.checks.RunChecks.mixedBatch(analysedPx, runSettings, checks.settings());
+            logger.info("Batch check {}: {} {}", mixed.guard().code(), mixed.status(), mixed.note());
+            checks.addShared(mixed);
+            // G3 for a cut fitted on the batch: its first image is the reference.
+            qupath.ext.fiberanalysis.checks.RunChecks.ImageKind firstKind = null;
+            String firstName = null;
             for (int i = 0; i < entries.size(); i++) {
                 ProjectImageEntry<BufferedImage> entry = entries.get(i);
                 String name = entry.getImageName();
@@ -626,6 +646,10 @@ public final class FiberAnalysisBatchDialog {
                         continue;
                     }
                     FiberAnalysisParams imageParams = paramsFor.apply(entry);
+                    if (firstKind == null) {
+                        firstKind = AnalysisChecks.kindOf(data, runParams.internalChannel());
+                        firstName = name;
+                    }
                     List<String> imageNotes = new ArrayList<>(notes);
                     if (commonF) {
                         imageNotes.add(String.format(
@@ -644,7 +668,9 @@ public final class FiberAnalysisBatchDialog {
                     // image's Appose call.
                     FiberAnalysisWorkflow workflow = new FiberAnalysisWorkflow(panel)
                             .withoutProjectThresholdCheck()
-                            .withRunNotes(imageNotes);
+                            .withRunNotes(imageNotes)
+                            .withChecks(checks);
+                    if (batchThreshold != null) workflow.withThresholdImage(firstKind, firstName);
                     if (batchThreshold != null) workflow.withRunThreshold(batchThreshold, batchThresholdSource);
                     if (batchRange != null) workflow.withRunGlcmRange(batchRange);
                     Thread worker = workflow.runForAnnotations(imageParams, annotations, data, gui);
@@ -671,6 +697,7 @@ public final class FiberAnalysisBatchDialog {
             // One comparison for the whole batch, with every other image's record.
             Project<BufferedImage> project = gui != null ? gui.getProject() : qupath.lib.scripting.QP.getProject();
             ProjectThresholds.warnIfDiffers(project, ran, ThresholdIdentity.META_ANNOTATIONS, "Fiber Analysis Batch");
+            checks.announce("Fiber Analysis Batch");
             final int okF = ok;
             final int skipF = skipped;
             final int failF = failed;

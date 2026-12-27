@@ -437,9 +437,14 @@ public final class FiberCalibrationRunner {
         checkCancelled(prog);
         List<PooledThreshold.ZoneRegion> regions = new ArrayList<>();
         java.util.TreeSet<Double> pixelSizes = new java.util.TreeSet<>();
+        // What kind of images the threshold is fitted on, for the wrong-kind-of-image check (G3).
+        java.util.LinkedHashSet<qupath.ext.fiberanalysis.checks.RunChecks.ImageKind> kinds =
+                new java.util.LinkedHashSet<>();
         int uncalibrated = 0;
         for (Sample s : pool) {
             ImageServer<BufferedImage> server = s.data().getServer();
+            var kind = AnalysisChecks.kindOf(s.data(), cfg.segChannel);
+            if (kind != null) kinds.add(kind);
             double px = pixelUm(server, cfg);
             if (!(px > 0)) {
                 uncalibrated++;
@@ -518,6 +523,9 @@ public final class FiberCalibrationRunner {
         params.put("zone_mode", cfg.zoneMode);
         // Ridge responses are on a fixed scale (1.0 = a full-contrast fiber).
         params.put("response_scale", "absolute");
+        List<Map<String, Object>> kindList = new ArrayList<>();
+        for (var k : kinds) kindList.add(AnalysisChecks.kindRecord(k));
+        params.put("image_kinds", kindList);
         payload.put("calibration_params", params);
         // Keep the histogram so a downstream tool can plot/inspect it.
         if (!pooled.histogram().isEmpty()) {

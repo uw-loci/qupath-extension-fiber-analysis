@@ -27,6 +27,7 @@ from collections import OrderedDict
 
 import numpy as np
 
+from . import checks as chk
 from . import dilation as dil
 from . import io as fio
 from . import morphometrics as morph
@@ -486,6 +487,7 @@ def analyze(
             zone_mask = zone_mask & ~ignored
 
     # ---- Segmentation ----
+    seg_details = None
     if seg_src == "existing":
         if existing_fiber_mask is not None:
             fiber_mask = np.asarray(existing_fiber_mask).astype(bool)
@@ -510,6 +512,7 @@ def analyze(
                 + (f": the mask file {existing_mask!r} does not exist" if existing_mask else "")
             )
     else:
+        seg_details = {}
         fiber_mask = seg.segment_internal(
             image=image_rgb,
             channel=seg_chan,
@@ -526,6 +529,7 @@ def analyze(
             project_threshold_norm=project_threshold_norm_v,
             fit_mask=zone_mask,
             ignore_above=ignore_above_v,
+            details=seg_details,
         )
     logger.info(
         "Fiber mask: %d pixels (%.2f%% coverage)",
@@ -624,6 +628,9 @@ def analyze(
         100.0 * fiber_px_v / region_px_v if region_px_v > 0 else None
     )
     result["zone_area_um2"] = float(zone_px_v) * (px_um * px_um)
+    # Inputs of the run checks; returned beside the result, not written to results.json.
+    check_inputs = chk.measure(image_rgb, seg_chan, seg_details, _c(zone_mask), _c(analysis_mask))
+    seg_details = None
     result["fiber_in_zone_area_um2"] = float(fiber_in_zone_v) * (px_um * px_um)
 
     # ---- Family: straightness ----
@@ -1013,4 +1020,5 @@ def analyze(
         "fiber_mask": fiber_mask,
         "analysis_mask": analysis_mask,
         "skeleton": skeleton,
+        "check_inputs": check_inputs,
     }

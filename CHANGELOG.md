@@ -20,6 +20,18 @@ recorded in every result file.
 
 ### Added
 
+- **Run checks.** Every annotation run, batch and rerun checks its results and warns once at
+  the end: threshold-sensitive fiber area (G1), debris (G2), an image of another kind than
+  the one the threshold was set on (G3), saturated fiber (G4), never-imaged area (G5),
+  window alignment that cannot be told from random at its ridge count (G6), no fiber (G7)
+  and a batch at mixed pixel sizes (G8), plus the background level, recorded only. They
+  never change a result or stop a run. Every outcome, including "not checked" and "off",
+  goes to `checks.json` in the run folder; the message goes to `run_notes.txt` and the log.
+  On by default, with one switch each and the limits under **Edit > Preferences > Fiber
+  Analysis: Run checks**. With the debris check on, the warning about a fitted threshold
+  captured by debris joins this one message instead of showing on its own. Calibration
+  files now record the kind of image they were fitted on. Results are unchanged.
+  fiberlib 0.4.12.
 - **Ignore above**, in Section 2 of the Run dialog: one fixed source-channel gray level,
   set by you and the same for every image (0, the default, turns it off). Pixels above it
   (debris, dust, folds, saturated spots) are never fiber, leave the analysis zone, and stay

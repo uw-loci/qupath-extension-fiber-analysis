@@ -237,6 +237,46 @@ Images with no pixel size use the **pixel-size override** in a batch run, and
 the question names them; set their pixel size (in the **Image** tab, double-click
 **Pixel width** and **Pixel height**) to include them properly.
 
+## Run checks
+
+Every annotation run, batch and `rerun.groovy` checks its own results for
+problems that make the numbers unsafe to compare, and warns once at the end of
+the run, naming the images and annotations, the measured number, the limit and
+what to do. The checks never change a result, a threshold or an object, and
+never stop a run. They are measured on the pixels the run analyzed: the same
+channel, downsample, analysis zone and Ignore above.
+
+| Check | Warns when | Default limit |
+|---|---|---|
+| G1 Threshold-sensitive | moving the threshold from -10 % to +10 % changes the fiber area by more than the limit, as a share of the area | 50 % |
+| G2 Debris | the brightest 0.1 % of fiber pixels are more than the limit times the median fiber pixel; also carries the warning about a fitted Otsu or Triangle cut captured by bright pixels, so the run gives one message about the debris | 15 |
+| G3 Wrong kind of image | the image's channel name, pixel type or image type differs from the image the threshold was set on (Manual: the image open when you last changed it; Calibrated: the images it was fitted on; Otsu or Triangle: the first image of the run or batch) | any difference |
+| G4 Saturated fiber | more than the limit of the fiber pixels sit at the image's largest value (255 or 65535) | 1 % |
+| G5 Empty area | more than the limit of the analysis zone lies in 16 x 16 pixel blocks that are 0 in every channel, so never imaged | 5 % |
+| G6 Too few fibers for alignment | in more than the limit of the windows, the order parameter is lower than random directions reach 1 time in 20 at the window's ridge count, `sqrt(ln 20 / n)`; needs Straightness with tortuosity | 50 % |
+| G7 No fiber | an annotation has no fiber at the threshold | - |
+| G8 Mixed batch | the images of a batch are analyzed at different pixel sizes | 2 % |
+
+Each run also records the background level: the median of the analyzed pixels
+below the threshold, as a share of the threshold. It never warns.
+
+**Where to find the outcome.** Each run folder gets `checks.json`, with every
+check for every annotation: fired, passed, not checked (and why, for example
+"no pixel at or above the threshold" or "the fiber mask is an existing mask,
+not a threshold") or off. The same message as the notification goes to
+`run_notes.txt` and the log. A check that cannot be measured says "not
+checked"; it never makes a number up.
+
+**Switching them off.** **Edit > Preferences > Fiber Analysis: Run checks**
+has one switch for all of them, one per check, and the limits. Every check is
+on by default.
+
+**What they cannot see.** A check looks at one run's pixels. It cannot tell
+whether two images were acquired with the same settings, focus or exposure,
+or whether bright structure is collagen at all; compare background levels
+across images, and keep one threshold per method and set of acquisition
+settings.
+
 ## Project density map (whole-slide)
 
 For density-of-fiber maps across an entire slide, use the separate
@@ -1516,7 +1556,8 @@ Each run writes a folder `<base>/YYYYMMDD_HHMMSS_<hash>/` under the
 output directory (README, Outputs): the run's `params.json`,
 `params.txt`, `rerun.groovy`, `threshold.json` (or, with **Use
 existing fiber mask**, `existing_mask.json`; section 4),
-`run_notes.txt` when there is something to note, and one subfolder per
+`run_notes.txt` when there is something to note, `checks.json` (the run
+checks, see "Run checks"), and one subfolder per
 annotation, `annotation_NNN_<name>/`. Filenames are ASCII.
 
 **Per-annotation files.**

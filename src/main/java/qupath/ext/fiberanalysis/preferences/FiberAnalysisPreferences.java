@@ -234,6 +234,69 @@ public class FiberAnalysisPreferences {
     private static BooleanProperty jsonSidecar;
     private static BooleanProperty emitNpz;
 
+    // ==================== Run checks ====================
+    // Warn and record only; they never change a result.
+
+    private static final String CATEGORY_CHECKS = "Fiber Analysis: Run checks";
+
+    /** One switch per check, in the order of the Preferences pane: key suffix, name, description. */
+    private static final String[][] CHECKS = {
+        {
+            "G1",
+            "Threshold-sensitive (G1)",
+            "Warn when moving the threshold from -10 % to +10 % changes the fiber"
+                    + " area by more than the limit below, as a share of the area."
+        },
+        {
+            "G2",
+            "Debris (G2)",
+            "Warn when the brightest 0.1 % of fiber pixels are more than the limit below times"
+                    + " the median fiber pixel. Also carries the warning about a fitted (Otsu or Triangle) threshold"
+                    + " captured by a few very bright pixels, so the run gives one message about the debris."
+        },
+        {
+            "G3",
+            "Wrong kind of image (G3)",
+            "Warn when an image's channel name, pixel type or image type differs"
+                    + " from the image the threshold was set or calibrated on."
+        },
+        {
+            "G4",
+            "Saturated fiber (G4)",
+            "Warn when more than the limit below of the fiber pixels sit at the" + " image's largest value."
+        },
+        {
+            "G5",
+            "Empty area (G5)",
+            "Warn when more than the limit below of an analyzed region lies in 16 x 16"
+                    + " pixel blocks that are 0 in every channel (never imaged)."
+        },
+        {
+            "G6",
+            "Too few fibers for alignment (G6)",
+            "Warn when, in more than the limit below of the windows,"
+                    + " the order parameter is lower than random directions reach 1 time in 20 at the window's"
+                    + " ridge count (sqrt(ln 20 / n)). Needs Straightness with tortuosity."
+        },
+        {"G7", "No fiber (G7)", "Warn when a region has no fiber at the threshold."},
+        {
+            "G8",
+            "Mixed batch (G8)",
+            "Record and warn when the images of a batch are analyzed at different" + " pixel sizes."
+        },
+    };
+
+    private static BooleanProperty checksEnabled;
+    private static final java.util.Map<String, BooleanProperty> checkOn = new java.util.LinkedHashMap<>();
+    private static DoubleProperty checkG1Percent;
+    private static DoubleProperty checkG2Ratio;
+    private static DoubleProperty checkG4Percent;
+    private static DoubleProperty checkG5Percent;
+    private static DoubleProperty checkG6Percent;
+
+    /** The image a Manual threshold was last set on, as JSON; "" when none. Bookkeeping, not a setting. */
+    private static StringProperty manualThresholdImage;
+
     private static boolean installed = false;
 
     private FiberAnalysisPreferences() {}
@@ -339,6 +402,17 @@ public class FiberAnalysisPreferences {
         morphSummary = PathPrefs.createPersistentPreference(PREFIX + "morphSummary", DEFAULT_MORPH_SUMMARY);
         jsonSidecar = PathPrefs.createPersistentPreference(PREFIX + "jsonSidecar", DEFAULT_JSON_SIDECAR);
         emitNpz = PathPrefs.createPersistentPreference(PREFIX + "emitNpz", DEFAULT_EMIT_NPZ);
+
+        checksEnabled = PathPrefs.createPersistentPreference(PREFIX + "checks.enabled", true);
+        for (String[] c : CHECKS) {
+            checkOn.put(c[0], PathPrefs.createPersistentPreference(PREFIX + "checks." + c[0] + ".on", true));
+        }
+        checkG1Percent = PathPrefs.createPersistentPreference(PREFIX + "checks.G1.limitPercent", 50.0);
+        checkG2Ratio = PathPrefs.createPersistentPreference(PREFIX + "checks.G2.limitRatio", 15.0);
+        checkG4Percent = PathPrefs.createPersistentPreference(PREFIX + "checks.G4.limitPercent", 1.0);
+        checkG5Percent = PathPrefs.createPersistentPreference(PREFIX + "checks.G5.limitPercent", 5.0);
+        checkG6Percent = PathPrefs.createPersistentPreference(PREFIX + "checks.G6.limitPercent", 50.0);
+        manualThresholdImage = PathPrefs.createPersistentPreference(PREFIX + "checks.manualThresholdImage", "");
 
         installed = true;
         logger.info("Fiber Analysis preferences installed");
@@ -673,6 +747,76 @@ public class FiberAnalysisPreferences {
                                 + "is built at the new location; the old one is left alone and you "
                                 + "are asked about removing it only after the new one works.")
                         .build());
+        addCheckItems(qupath);
+    }
+
+    /**
+     * The run checks as the preferences set them.
+     *
+     * @return the settings
+     */
+    public static synchronized qupath.ext.fiberanalysis.checks.RunChecks.Settings runCheckSettings() {
+        installPreferences();
+        java.util.Set<qupath.ext.fiberanalysis.checks.RunChecks.Guard> on =
+                java.util.EnumSet.noneOf(qupath.ext.fiberanalysis.checks.RunChecks.Guard.class);
+        for (qupath.ext.fiberanalysis.checks.RunChecks.Guard g :
+                qupath.ext.fiberanalysis.checks.RunChecks.Guard.values()) {
+            BooleanProperty p = checkOn.get(g.code());
+            // The background level has no switch of its own: it is recorded whenever the checks run.
+            if (p == null || p.get()) on.add(g);
+        }
+        return new qupath.ext.fiberanalysis.checks.RunChecks.Settings(
+                checksEnabled.get(),
+                on,
+                checkG1Percent.get() / 100.0,
+                checkG2Ratio.get(),
+                checkG4Percent.get() / 100.0,
+                checkG5Percent.get() / 100.0,
+                checkG6Percent.get() / 100.0,
+                qupath.ext.fiberanalysis.analysis.ThresholdIdentity.PIXEL_TOLERANCE - 1.0);
+    }
+
+    /** @return the image a Manual threshold was last set on, as JSON, or "" */
+    public static String getManualThresholdImage() {
+        installPreferences();
+        return manualThresholdImage.get();
+    }
+
+    /** @param json the image a Manual threshold was just set on, as JSON */
+    public static void setManualThresholdImage(String json) {
+        installPreferences();
+        manualThresholdImage.set(json == null ? "" : json);
+    }
+
+    private static void addCheckItems(QuPathGUI qupath) {
+        var items = qupath.getPreferencePane().getPropertySheet().getItems();
+        items.add(new PropertyItemBuilder<>(checksEnabled, Boolean.class)
+                .name("Run checks")
+                .category(CATEGORY_CHECKS)
+                .description("Check every run for problems that make its numbers unsafe to compare, warn once"
+                        + " per run and record the outcome in checks.json in the run folder. The checks never"
+                        + " change a result or stop a run. Off switches every check below off.")
+                .build());
+        for (String[] c : CHECKS) {
+            items.add(new PropertyItemBuilder<>(checkOn.get(c[0]), Boolean.class)
+                    .name(c[1])
+                    .category(CATEGORY_CHECKS)
+                    .description(c[2])
+                    .build());
+        }
+        items.add(limitItem(checkG1Percent, "G1 limit: area change (%)", "Default 50 %."));
+        items.add(limitItem(checkG2Ratio, "G2 limit: brightest 0.1 % over median", "Default 15."));
+        items.add(limitItem(checkG4Percent, "G4 limit: saturated fiber pixels (%)", "Default 1 %."));
+        items.add(limitItem(checkG5Percent, "G5 limit: never-imaged area (%)", "Default 5 %."));
+        items.add(limitItem(checkG6Percent, "G6 limit: windows like random (%)", "Default 50 %."));
+    }
+
+    private static org.controlsfx.control.PropertySheet.Item limitItem(DoubleProperty p, String name, String desc) {
+        return new PropertyItemBuilder<>(p, Double.class)
+                .name(name)
+                .category(CATEGORY_CHECKS)
+                .description(desc)
+                .build();
     }
 
     private static boolean paneInstalled = false;
