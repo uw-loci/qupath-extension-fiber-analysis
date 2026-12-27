@@ -61,8 +61,10 @@ final class AnalysisChecks {
                         + " brightness is clipped.");
         m.put(
                 Guard.FEW_FIBERS,
-                "In most windows the order parameter cannot be told from random directions at the window's"
-                        + " ridge count: read it only where the ridge count is high, or use larger windows.");
+                "In most windows the order parameter cannot be told from random directions: a window holds"
+                        + " too few fibers (the usual ridge count is given above). Larger windows hold more fibers"
+                        + " (Window size, Run dialog section 3); or read the order parameter only where the ridge"
+                        + " count is high.");
         return m;
     }
 

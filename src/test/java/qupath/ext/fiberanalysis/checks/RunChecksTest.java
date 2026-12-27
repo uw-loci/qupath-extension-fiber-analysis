@@ -159,7 +159,9 @@ class RunChecksTest {
         // Windows without an alignment or without fibers are not counted.
         Finding mixed = RunChecks.fewFibers("img", new double[] {Double.NaN, 0.9, 0.2}, new double[] {50, 5, 0}, ON);
         assertEquals(0.0, mixed.value(), 1e-9);
-        assertEquals("0 of 1", mixed.note());
+        assertTrue(mixed.note().startsWith("0 of 1;"), mixed.note());
+        // The note says how many fibers a piece usually holds, so the user knows to use larger windows.
+        assertEquals("2 of 3; usually 5 fibers each, where random directions reach 0.77", sparse.note());
     }
 
     @Test

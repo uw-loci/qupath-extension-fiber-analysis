@@ -271,11 +271,63 @@ checked"; it never makes a number up.
 has one switch for all of them, one per check, and the limits. Every check is
 on by default.
 
-**What they cannot see.** A check looks at one run's pixels. It cannot tell
-whether two images were acquired with the same settings, focus or exposure,
-or whether bright structure is collagen at all; compare background levels
-across images, and keep one threshold per method and set of acquisition
-settings.
+## Before you trust the numbers
+
+A run can finish without error and still give numbers that should not be
+compared. The run checks above catch what one run's pixels can show; this is
+what each warning means and what to do about it.
+
+- **Threshold-sensitive (G1).** Much of the fiber sits just above the
+  threshold, so a small change in the cut moves the fiber area a lot. Faint or
+  sparse tissue does this. Run the same images at a second threshold, a little
+  higher or lower; trust a difference between images only if it holds at both.
+- **Debris (G2).** A few pixels are far brighter than the rest of the fiber:
+  usually dust, debris, a fold or a bubble. They can take over a fitted Otsu or
+  Triangle threshold and leave the image with almost no fiber. Look at the
+  image; leave the debris out with **Ignore above** (a gray level above the
+  collagen and below the debris), redraw the annotation around it, or use a
+  Manual threshold or a calibration made on clean tissue.
+- **Wrong kind of image (G3).** The threshold was set on an image with another
+  channel, pixel type or image type. A gray level means different things in
+  different kinds of image. Set or calibrate the threshold on images like the
+  ones you analyze.
+- **Saturated fiber (G4).** Fiber pixels sit at the image's largest value, so
+  their brightness is clipped and texture and intensity measures lose range.
+  Acquire with a shorter exposure or lower gain if you can; otherwise read
+  intensity and texture with care.
+- **Empty area (G5).** Part of the region was never imaged (blocks of zeros,
+  typical at the edge of a stitched or registered image). It counts as tissue
+  with no fiber and lowers coverage. Redraw the annotation inside the imaged
+  area.
+- **Too few fibers for alignment (G6).** A window holds so few fibers that its
+  order parameter would be as high by chance. The message gives the usual
+  number of fibers per window. Use larger windows (**Window size**, section 3)
+  so each holds more fibers, or read alignment only where the ridge count is
+  high.
+- **No fiber (G7).** Nothing reached the threshold. The image may be dim, out
+  of focus, or the wrong channel, or the threshold too high for it.
+- **Mixed batch (G8).** The images were analyzed at different pixel sizes, so
+  lengths, areas, gaps and texture do not compare. Analyze them at one common
+  pixel size (the batch offers it).
+
+**What no check can see.** A check looks at one run's pixels. It cannot tell:
+
+- whether two images were acquired with the same settings. Focus, tilt,
+  detector gain, exposure and lamp power can change between scans, and a
+  threshold belongs to one method and one set of acquisition settings. Keep
+  one fixed threshold per method and settings, and never fit or normalize a
+  threshold per image.
+- whether a difference in brightness is real. Brighter collagen is often
+  denser or better aligned collagen: that is data. Compare the background of
+  the images first (the run records each one's background level in
+  `checks.json`), and do not normalize the difference away.
+- whether the method itself favors some directions. Polarization-based
+  images can respond more strongly to fibers in some orientations than
+  others, or add a small offset along one direction; check with a sample
+  imaged at a second orientation before comparing directions.
+- whether bright structure is collagen. Other tissue (muscle, nerve, elastic
+  fibers, some deposits) can be bright or birefringent too. Check suspicious
+  regions against a stain or another modality.
 
 ## Project density map (whole-slide)
 

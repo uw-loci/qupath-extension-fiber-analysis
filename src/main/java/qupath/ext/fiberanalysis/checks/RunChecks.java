@@ -409,15 +409,26 @@ public final class RunChecks {
         }
         int measured = 0;
         int below = 0;
+        double[] counts = new double[alignment.length];
         for (int i = 0; i < alignment.length; i++) {
             double limit = randomAlignment(fibers[i]);
             if (!Double.isFinite(alignment[i]) || Double.isNaN(limit)) continue;
-            measured++;
+            counts[measured++] = fibers[i];
             if (alignment[i] < limit) below++;
         }
         if (measured == 0) return notChecked(Guard.FEW_FIBERS, subject, "no piece with both an alignment and fibers");
+        double[] used = java.util.Arrays.copyOf(counts, measured);
+        java.util.Arrays.sort(used);
+        double median = measured % 2 == 1 ? used[measured / 2] : (used[measured / 2 - 1] + used[measured / 2]) / 2;
         Finding f = compare(Guard.FEW_FIBERS, subject, below / (double) measured, s.randomAlignedShare(), "share");
-        return new Finding(f.guard(), subject, f.status(), f.value(), f.limit(), f.unit(), below + " of " + measured);
+        String note = String.format(
+                Locale.ROOT,
+                "%d of %d; usually %s fibers each, where random directions reach %.2f",
+                below,
+                measured,
+                median == Math.rint(median) ? String.valueOf((long) median) : String.valueOf(median),
+                Math.min(1.0, randomAlignment(median)));
+        return new Finding(f.guard(), subject, f.status(), f.value(), f.limit(), f.unit(), note);
     }
 
     /**

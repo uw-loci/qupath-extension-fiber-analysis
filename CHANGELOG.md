@@ -52,7 +52,8 @@ recorded in every result file.
   Analysis: Run checks**. With the debris check on, the warning about a fitted threshold
   captured by debris joins this one message instead of showing on its own. Calibration
   files now record the kind of image they were fitted on. Results are unchanged.
-  fiberlib 0.4.12.
+  fiberlib 0.4.12. The user guide's new section "Before you trust the numbers" says what
+  each warning means and what to do.
 - **Ignore above**, in Section 2 of the Run dialog: one fixed source-channel gray level,
   set by you and the same for every image (0, the default, turns it off). Pixels above it
   (debris, dust, folds, saturated spots) are never fiber, leave the analysis zone, and stay
