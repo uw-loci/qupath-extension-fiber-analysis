@@ -26,6 +26,12 @@ allprojects {
             name = "SciJava"
             url = uri("https://maven.scijava.org/content/repositories/releases")
         }
+        // Serves the OME artifacts (formats-gpl, -bsd, -api) too; listed before the OME server so a
+        // timeout there does not fail the build.
+        maven {
+            name = "SciJava-public"
+            url = uri("https://maven.scijava.org/content/groups/public")
+        }
         maven {
             name = "OME-Artifacts"
             url = uri("https://artifacts.openmicroscopy.org/artifactory/maven/")
