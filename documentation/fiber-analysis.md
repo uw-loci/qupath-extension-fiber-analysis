@@ -187,7 +187,7 @@ finished. The log has the full text, which also says how each cut was obtained:
 
 ```
 Results in this project were cut at 2 different thresholds or pixel sizes, so they are not all comparable:
-  Otsu 0.08337 at 0.1725 um/px, settings d176f3aa (Otsu pooled over 2 annotation(s) ..., run 20261021_121322_9afbe194) [this run]: liver_L002
+  Otsu 0.08337 at 0.1725 um/px, settings d176f3aa (Otsu pooled over 2 annotation(s) ..., run 20261021_121322_9afbe194) [this run]: tissue section
   Otsu 0.09620 at 0.345 um/px, settings d176f3aa (pooled over 1 annotation(s) on 1 image(s), run 20261020_090000_1a2b3c4d): coarse copy
 To compare them, run them together (a batch can analyze images of different pixel sizes at one common size), or use one project calibration.
 ```
@@ -891,7 +891,8 @@ combined as follows (`results.json` repeats this under `tiling`):
   every key ending in `_deg`.
 - **No Radon scalar.** The Radon profile of an annotation is not the
   average of its tiles' profiles, and a tile's Radon transform was half
-  the run time of a PDAC_1 tile (291 of 583 s, measured on one tile),
+  the run time of one tile of a large tissue piece (291 of 583 s,
+  measured on one tile),
   so a tiled run skips it; `results.json` says so under `tiling.radon`.
 - **Everything else is a mean of the tiles' values weighted by the
   windows each contributed** -- including counts that are not additive
@@ -919,15 +920,15 @@ Also:
   `run_notes.txt` and in a notification at the end.
 - **Tiles with no part of the analysis zone are skipped.** A tile in an
   empty corner of the bounding box holds no window that counts, so it is
-  neither read nor analyzed. On the MH_FNA2 PDAC_1 tissue outline, 54 of
-  130 tiles were empty and cost about a minute each. The windows are the
+  neither read nor analyzed. On the outline of one large tissue piece, 54
+  of 130 tiles were empty and cost about a minute each. The windows are the
   same either way. `results.json` records the number under
   `tiling.tiles_skipped_outside_zone`. The region totals (`region_pixels`
   and the region coverage) count only the tiles that were analyzed.
 - **The input image of each region is deleted once it has been analyzed.**
   `region.png`, the channel read from the image, is re-readable from the
-  image at any time and was most of a run folder (112 MB for one tile of an
-  MH_FNA2 pilot run). A region or tile that fails keeps it, for checking.
+  image at any time and was most of a run folder (112 MB for one tile of a
+  pilot run). A region or tile that fails keeps it, for checking.
 
 `Analysis downsample` remains the lever for trading detail against
 time. Note it runs out quickly for SHG: at 0.1732 um/px a 1 um fiber
