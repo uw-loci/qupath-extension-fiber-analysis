@@ -4,7 +4,7 @@ P2: the region classifier, end to end on synthetic collagen with known classes.
 
 Nothing in this suite touches real tissue. Every phantom's class is fixed by
 the parameter the generator was given, so a wrong answer is visible rather
-than merely surprising -- which is the whole reason it runs before MH_Colon.
+than merely surprising -- which is the whole reason it runs before real data.
 
 Five tasks, and the fifth is the interesting one.
 

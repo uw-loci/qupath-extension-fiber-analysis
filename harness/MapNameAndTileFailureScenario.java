@@ -73,7 +73,7 @@ public final class MapNameAndTileFailureScenario {
         var bad = add(project, broken, "broken_tile.ome.tif");
         project.syncChanges();
 
-        // Same settings as the MH_FNA2 full run's maps.
+        // Settings of a real whole-slide run's maps.
         var spec = new FiberDensityMapWorkflow.DensityMapJobSpec(
                 10.0, 0.0, "Raw intensity", "manual", 4500, 0.1, "None", 1.0, 4.0, 1.0, 1.0, false, 0.0, null,
                 false, "window", 0.0, false, List.of(), false, List.of());

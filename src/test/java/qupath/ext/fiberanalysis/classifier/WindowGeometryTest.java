@@ -67,7 +67,7 @@ class WindowGeometryTest {
     void coresPartitionTheCoveredRegionExactly() {
         int[][] cases = {
             {289, 72}, // 100 um window, 25% stride, the production geometry
-            {289, 144}, // 50% stride, what the MH_Colon run used
+            {289, 144}, // 50% stride
             {200, 200}, // no overlap at all
             {100, 1}, // pathological: stride of a single pixel
             {64, 32},

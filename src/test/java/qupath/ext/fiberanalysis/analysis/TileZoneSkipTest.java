@@ -48,7 +48,7 @@ class TileZoneSkipTest {
 
     @Test
     void aRunIsWarnedWhenFibersFillTooFewGrayLevels() {
-        var pdac = java.util.Map.of(
+        var coarse = java.util.Map.of(
                 "texture.levels_holding_99pct",
                 4.0,
                 "texture.fiber_gray_p1",
@@ -64,7 +64,7 @@ class TileZoneSkipTest {
                 25000.0);
         assertThat(FiberAnalysisWorkflow.textureLevelNote(java.util.List.of(fine), 16))
                 .isNull();
-        assertThat(FiberAnalysisWorkflow.textureLevelNote(java.util.List.of(pdac, fine), 16))
+        assertThat(FiberAnalysisWorkflow.textureLevelNote(java.util.List.of(coarse, fine), 16))
                 .contains("1 of 2 annotations")
                 .contains("4 or fewer of 16")
                 .contains("3000 to 25000");

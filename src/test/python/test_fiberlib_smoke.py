@@ -312,8 +312,7 @@ def test_angle_field_is_dense_over_the_fiber_mask():
     # windows.compute_windows gates a window on min_pixels, defaulting to 10%
     # of the window AREA. A skeleton is one pixel wide and can never reach
     # that, so a skeleton-only angle field silently emptied the axial stats:
-    # 7,891 of 7,935 scored windows on the MH_Colon run had a null
-    # mean_angle_deg and order_parameter.
+    # almost every window had a null mean_angle_deg and order_parameter.
     mask = _bars(30.0)
     skel, angles = straightness.skeletonize_and_tangents(mask)
     finite = np.isfinite(angles)

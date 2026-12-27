@@ -37,7 +37,7 @@ class DensitySidecarTest {
 
     @Test
     void aMapWrittenOnWindowsReadsClean() {
-        // As written into the MH_FNA2 pilot maps on 2026-10-23 (String.format %n on Windows).
+        // As a map written on Windows reads (String.format %n there writes CR LF).
         String desc = "FiberAnalysis density map.\r\n"
                 + "Placement: source_width=94850; source_height=75512; source_pixel_um=0.1732; cell_px=87;"
                 + " window_px=87; x0=0; y0=0; grid=1090x867; render=nearest #13;\r\n"
@@ -88,11 +88,10 @@ class DensitySidecarTest {
 
     @Test
     void thePlacementRoundTripsSoTheGridLandsWhereItWasComputed() {
-        // The MH_FNA run: 25 um windows at 0.1732 um/px, 75% overlap.
+        // 25 um windows at 0.1732 um/px, 75% overlap.
         var lat = DensityLattice.windows(467, 503, 36, 144, 0, 0);
         String desc = SidecarDescription.format(
-                info(lat, true, "MetroHealth_FNA_PDAC_2 90.0; a name with a semicolon"),
-                DensityChannelSpec.defaultChannels());
+                info(lat, true, "Sample_2 90.0; a name with a semicolon"), DensityChannelSpec.defaultChannels());
         assertThat(desc).contains("x0=54; y0=54; grid=467x503; render=bilinear");
         DensityMapInfo back = SidecarDescription.parseInfo(desc);
         assertThat(back.lattice()).isEqualTo(lat);
@@ -101,7 +100,7 @@ class DensitySidecarTest {
         assertThat(back.sourceHeight()).isEqualTo(18225);
         assertThat(back.sourcePixelUm()).isEqualTo(0.1732);
         assertThat(back.smooth()).isTrue();
-        assertThat(back.sourceImage()).isEqualTo("MetroHealth_FNA_PDAC_2 90.0; a name with a semicolon");
+        assertThat(back.sourceImage()).isEqualTo("Sample_2 90.0; a name with a semicolon");
         assertThat(back.channels()).hasSize(DensityChannelSpec.defaultChannels().size());
     }
 

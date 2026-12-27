@@ -332,9 +332,8 @@ def test_viability_names_the_duplicate_column_rather_than_dropping_it_silently()
 
 
 def test_viability_excludes_a_mostly_missing_feature_instead_of_imputing_it():
-    # tortuosity_median was null in 7,891 of 7,935 scored windows on the real
-    # MH_Colon run. Imputing that would produce a confident number from almost
-    # no data.
+    # A feature missing in most windows: imputing it would produce a confident
+    # number from almost no data.
     x, y, g, a = make_signal(n_slides=6)
     col = np.full(len(y), np.nan)
     col[:20] = 1.0

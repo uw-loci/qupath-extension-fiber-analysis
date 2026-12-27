@@ -17,7 +17,7 @@ class WindowGridAlignmentTest {
 
     @Test
     void theReadBoxStartsOnTheGridAndStillCoversTheAnnotation() {
-        // An MH_FNA2 pilot rectangle at (41651, 31982), 11547 px, read with a 273 px margin.
+        // A rectangle at (41651, 31982), 11547 px, read with a 273 px margin.
         int[] box = {41378, 31709, 12093, 12093};
         int[] a = FiberAnalysisWorkflow.alignToGrid(box, 290, 94850, 75512);
         assertThat(a[0] % 290).isZero();
