@@ -24,7 +24,7 @@ forgetting the bump means users keep running stale Python.
     expectations).
 """
 
-__version__ = "0.4.13"
+__version__ = "0.4.14"
 
 # 0.2.2 (2026-05-27):
 #   - io.py: per-window `included` flag (False when the parent script set
@@ -628,3 +628,9 @@ __version__ = "0.4.13"
 #     reads (180 - a) % 180 now. Order parameter, dispersion and every
 #     angle-difference feature are unchanged.
 #   - results.json and windows.json meta record "angle_convention".
+
+# 0.4.14 (2026-12-26) -- RESULTS CHANGE:
+#   - pipeline.analyze without a zone_mask: zone mode "whole" is the boundary
+#     mask as drawn, holes left out (was: holes filled). The band modes still
+#     fill holes. QuPath runs build the zone in Java (AnalysisZone), changed
+#     the same way.

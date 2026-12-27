@@ -8,6 +8,14 @@ recorded in every result file.
 
 ### Results that change
 
+- **A hole in an annotation is no longer counted with "whole annotation".** The zone was the
+  annotation with its holes filled, so fiber inside a hole (drawn to leave it out) counted, in
+  every window over it and in the annotation's totals, in tiled and untiled runs alike. On one
+  tissue outline a window stored 33 % fiber where the tissue around the hole held 6 %, more
+  fiber pixels than the window had inside the outline. The zone is now the annotation as drawn.
+  The band modes (outside, inside, both) still run along the outer edge with holes filled.
+  Annotations without holes are unchanged. Fitted thresholds pool the same zone, so an Otsu or
+  Triangle cut on an annotation with holes can move too. fiberlib 0.4.14.
 - **Angles run counterclockwise.** Every angle Fiber Analysis reports (window `Mean angle
   (deg)`, density-map angle channels, Radon `theta_star_deg`, the window-feature angle) now
   runs counterclockwise from horizontal, 0-180, as seen on screen, the same as Fiber Tracing.

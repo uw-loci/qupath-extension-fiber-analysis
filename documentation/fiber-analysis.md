@@ -646,12 +646,18 @@ the dialog):
   - `whole annotation` -- everything inside the annotation. Border zone
     width is ignored. Use this when the annotation already marks the
     tissue you want measured, which is the case for a pathologist-marked
-    region or an acquired-area mask.
+    region or an acquired-area mask. A hole in the annotation is not
+    part of it: fiber in a hole is not counted, and a window over a hole
+    counts only the pixels around it. (Up to fiberlib 0.4.12 holes were
+    filled and counted.)
   - `outside` -- the band on the stromal side only. The right choice when
     the annotation encloses a tumor and the question is about the
     peritumoral stroma.
   - `inside` -- the band just inside the annotation boundary.
   - `both` -- a symmetric band straddling the boundary.
+
+  The three bands run along the annotation's outer edge; holes do not
+  get a band of their own.
 
   Picking a band mode when you meant the whole annotation is quiet rather
   than loud: the run completes and the coverage numbers are simply measured

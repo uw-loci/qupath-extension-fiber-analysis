@@ -1654,6 +1654,7 @@ public class FiberAnalysisWorkflow {
         meta.addProperty("pixel_size_um", pixelSizeEffUm);
         meta.addProperty("window_size_um", params.windowSizeUm());
         meta.addProperty("window_overlap_percent", params.windowOverlapPercent());
+        meta.addProperty("angle_convention", ProjectThresholds.ANGLES_COUNTERCLOCKWISE);
         root.add("meta", meta);
         root.addProperty("window_px", windowPx);
         root.addProperty("stride_px", stridePx);
@@ -1864,6 +1865,7 @@ public class FiberAnalysisWorkflow {
             throws IOException {
         JsonObject root = new JsonObject();
         root.addProperty("result_kind", "tiled_aggregate");
+        root.addProperty("angle_convention", ProjectThresholds.ANGLES_COUNTERCLOCKWISE);
         if (!runId.isEmpty()) root.addProperty("run_id", runId);
 
         JsonObject tiling = new JsonObject();

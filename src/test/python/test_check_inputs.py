@@ -77,3 +77,15 @@ def test_a_partial_edge_block_is_never_empty():
     rgb = np.zeros((16, 16, 3), dtype=np.uint8)
     rgb[3, 3, 2] = 1  # one channel lit: imaged
     assert not checks.empty_blocks(rgb).any()
+
+
+def test_a_hole_in_the_outline_is_not_zone_in_whole_mode():
+    # Library call without a zone: the zone comes from the boundary mask. A hole
+    # in the outline (drawn to leave something out) stays out of the zone.
+    v = _tile()
+    v[:, :] = 900  # fiber everywhere
+    boundary = np.ones(v.shape, dtype=bool)
+    boundary[32:96, 32:96] = False  # the hole
+    r = pipeline.analyze(v, boundary_mask=boundary, **COMMON)["result"]
+    assert r["zone_pixels"] == v.size - 64 * 64
+    assert r["fiber_in_zone_pixels"] == v.size - 64 * 64

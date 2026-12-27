@@ -126,11 +126,11 @@ class PooledThresholdTest {
     }
 
     @Test
-    void theZoneMatchesEachModeWithHolesFilled() {
+    void theZoneMatchesEachModeBandsWithHolesFilled() {
         Geometry ann = squareWithHole();
         double d = 100;
-        // whole: the filled 2000 x 2000 square.
-        assertThat(AnalysisZone.geometry(ann, "whole", d).getArea()).isEqualTo(4_000_000.0);
+        // whole: the annotation as drawn, the 2000 x 2000 square less its 200 x 200 hole.
+        assertThat(AnalysisZone.geometry(ann, "whole", d).getArea()).isEqualTo(4_000_000.0 - 40_000.0);
         // inside: a 100 px band inside the edge = 2000^2 - 1800^2.
         assertThat(AnalysisZone.geometry(ann, "inside", d).getArea()).isEqualTo(760_000.0);
         // outside: a 100 px band outside it (rounded corners, so a little under 2200^2 - 2000^2).

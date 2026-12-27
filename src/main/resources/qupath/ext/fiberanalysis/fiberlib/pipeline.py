@@ -476,7 +476,9 @@ def analyze(
     else:
         dilation_px = max(1, int(round(border_um / px_um)))
         zone_mask = dil.compute_border_zone_mask(
-            boundary_mask, dilation_px, mode=zone, fill_holes=True
+            # "whole" is the annotation as drawn, holes left out; the bands run
+            # along the outer edge, so they fill holes first.
+            boundary_mask, dilation_px, mode=zone, fill_holes=zone not in ("whole", "annotation")
         )["zone_mask"]
 
     # ---- Pixels above the user's fixed ceiling (debris) leave the analysis ----

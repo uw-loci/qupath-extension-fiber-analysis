@@ -18,7 +18,8 @@ import qupath.lib.roi.interfaces.ROI;
 
 /**
  * The analysis zone around an annotation, as geometry, matching
- * {@code dilation.compute_border_zone_mask} (holes filled first). Computed
+ * {@code dilation.compute_border_zone_mask} ("whole" as drawn, holes left out; the bands with
+ * holes filled first). Computed
  * once per annotation from the whole outline, so a tile sees the same zone an
  * untiled run does even where the annotation's nearest edge is in another tile.
  */
@@ -33,9 +34,12 @@ final class AnalysisZone {
      * @return the zone
      */
     static Geometry geometry(Geometry annotation, String mode, double d) {
+        String m = mode == null ? "outside" : mode;
+        // The whole annotation as drawn: a hole was drawn to leave something out.
+        if (m.equals("whole") || m.equals("annotation")) return annotation;
+        // The bands run along the outer edge, so holes are filled first.
         Geometry filled = fillHoles(annotation);
-        return switch (mode == null ? "outside" : mode) {
-            case "whole", "annotation" -> filled;
+        return switch (m) {
             case "inside" -> filled.difference(filled.buffer(-d));
             case "both" -> filled.buffer(d).difference(filled.buffer(-d));
             default -> filled.buffer(d).difference(filled);
