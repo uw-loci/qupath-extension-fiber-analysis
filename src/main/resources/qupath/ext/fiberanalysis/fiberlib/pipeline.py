@@ -28,6 +28,7 @@ from collections import OrderedDict
 import numpy as np
 
 from . import checks as chk
+from .straightness import ANGLE_CONVENTION
 from . import dilation as dil
 from . import io as fio
 from . import morphometrics as morph
@@ -605,6 +606,7 @@ def analyze(
         "offset_y": int(region_offset_y),
     }
     result["pixel_size_um"] = px_um
+    result["angle_convention"] = ANGLE_CONVENTION
     result["border_zone_width_um"] = border_um
     result["zone_mode"] = zone
     # Additive scalars count only the owned core; ratios below stay whole-tile,
@@ -846,6 +848,7 @@ def analyze(
                     ("versions", versions_block),
                     ("run", run_block),
                     ("parameters", parameters_echo),
+                    ("angle_convention", ANGLE_CONVENTION),
                 ]
             )
             fio.save_windows_json(

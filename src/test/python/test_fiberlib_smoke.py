@@ -289,7 +289,8 @@ def _bars(angle_deg, n=192, pitch=12, width=3):
     yy, xx = np.mgrid[:n, :n]
     # Offset along the bar NORMAL; the bars themselves run at angle_deg.
     rad = np.deg2rad(angle_deg)
-    normal = (xx - n / 2.0) * -np.sin(rad) + (yy - n / 2.0) * np.cos(rad)
+    # Counterclockwise on screen: rows grow downward, so up is -y.
+    normal = (xx - n / 2.0) * -np.sin(rad) - (yy - n / 2.0) * np.cos(rad)
     return (np.mod(normal, float(pitch)) < float(width))
 
 

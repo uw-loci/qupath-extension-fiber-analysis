@@ -26,6 +26,9 @@ import java.util.List;
  * @param classifier    for a classifier map, the model, its training verdict and any check the user
  *                      overrode; null for a density map or when not recorded
  * @param channels      channel names and units, in file order
+ * @param anglesCounterclockwise true when angle channels run counterclockwise from horizontal (every
+ *                      map written by fiberlib 0.4.13 or later); false for an older map, whose angles
+ *                      ran clockwise and are turned counterclockwise as they are read
  */
 public record DensityMapInfo(
         DensityLattice lattice,
@@ -37,7 +40,34 @@ public record DensityMapInfo(
         String threshold,
         String region,
         String classifier,
-        List<DensitySidecar.ChannelInfo> channels) {
+        List<DensitySidecar.ChannelInfo> channels,
+        boolean anglesCounterclockwise) {
+
+    /** A map written now: angles counterclockwise. */
+    public DensityMapInfo(
+            DensityLattice lattice,
+            int sourceWidth,
+            int sourceHeight,
+            double sourcePixelUm,
+            boolean smooth,
+            String sourceImage,
+            String threshold,
+            String region,
+            String classifier,
+            List<DensitySidecar.ChannelInfo> channels) {
+        this(
+                lattice,
+                sourceWidth,
+                sourceHeight,
+                sourcePixelUm,
+                smooth,
+                sourceImage,
+                threshold,
+                region,
+                classifier,
+                channels,
+                true);
+    }
 
     /** A map with no classifier provenance: every density map. */
     public DensityMapInfo(

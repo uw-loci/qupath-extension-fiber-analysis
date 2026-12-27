@@ -39,7 +39,10 @@ def skeletonize_and_tangents(fiber_mask, grad_sigma=1.0, tensor_sigma=4.0):
     Returns ``(skeleton, fiber_angles_deg)``:
       - ``skeleton`` : (H, W) bool, 1-pixel-wide medial axis.
       - ``fiber_angles_deg`` : (H, W) float, fiber orientation in degrees
-        [0, 180); NaN outside the fiber mask. 0 is horizontal, 90 vertical.
+        [0, 180); NaN outside the fiber mask. 0 is horizontal, 90 vertical,
+        counterclockwise as seen on screen (rows grow downward, so a fiber
+        rising to the right reads below 90). Through fiberlib 0.4.12 it ran
+        clockwise.
 
     The angle field is dense over the whole fiber mask, not just the
     skeleton. ``windows.compute_windows`` gates a window on having at least
@@ -86,11 +89,17 @@ def skeletonize_and_tangents(fiber_mask, grad_sigma=1.0, tensor_sigma=4.0):
     jyy = ndimage.gaussian_filter(gy * gy, float(tensor_sigma))
     jxy = ndimage.gaussian_filter(gx * gy, float(tensor_sigma))
 
-    # Dominant GRADIENT direction; the fiber runs perpendicular to it.
+    # Dominant GRADIENT direction in row-down coordinates (clockwise on
+    # screen); the fiber runs perpendicular to it. Negating turns it
+    # counterclockwise from horizontal as seen on screen.
     theta_grad = 0.5 * np.arctan2(2.0 * jxy, jxx - jyy)
-    angles = np.rad2deg((theta_grad + np.pi / 2.0) % np.pi).astype(np.float32)
+    angles = np.rad2deg((-(theta_grad + np.pi / 2.0)) % np.pi).astype(np.float32)
     angles[~mask] = np.nan
     return sk, angles
+
+
+ANGLE_CONVENTION = "counterclockwise from horizontal, 0 to 180 deg"
+"""How every angle fiberlib reports runs; recorded with results and maps."""
 
 
 # ---- skeleton walk (small DFS, no skan dependency) -------------------------
@@ -587,8 +596,8 @@ def compute_radon_scalar(image_scalar, fiber_mask, theta_step=1.0):
                          key's name; pipeline.py does this at the call site.
         entropy        : Shannon entropy of the angular profile (bits).
                          log2(n_angles) = 7.49 at 1 deg steps is isotropic.
-        theta_star_deg : dominant FIBER orientation in image coordinates,
-                         [0, 180), 0 horizontal -- the same convention as
+        theta_star_deg : dominant FIBER orientation, [0, 180), 0 horizontal,
+                         counterclockwise on screen -- the same convention as
                          ``mean_angle_deg`` from ``windows.compute_windows``.
 
     The angular profile is the VARIANCE of each projection over rho, not its
@@ -657,8 +666,9 @@ def compute_radon_scalar(image_scalar, fiber_mask, theta_step=1.0):
     angular = profile / max(float(profile.sum()), 1e-12)
     theta_star_idx = int(np.argmax(angular))
     # skimage projects along the direction that rotating by theta sends to
-    # vertical, so a fiber at image angle A peaks at theta = 90 - A.
-    theta_star = float((90.0 - thetas[theta_star_idx]) % 180.0)
+    # vertical, so a fiber at clockwise image angle A peaks at theta = 90 - A;
+    # counterclockwise that is theta - 90.
+    theta_star = float((thetas[theta_star_idx] - 90.0) % 180.0)
 
     peak = float(profile.max())
     mean_v = float(profile.mean())

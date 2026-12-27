@@ -441,6 +441,18 @@ nothing to see, such as the slide background around the tissue. Set the minimum
 to the background level first. The **Threshold** row shows what the map's fibers
 were cut at; maps made before 2026-10-21 say it was not recorded.
 
+**Every angle runs counterclockwise from horizontal, 0 to 180 degrees, as seen on
+screen**: a fiber rising to the right at 30 degrees reads 30, and one falling to
+the right reads 150, the same as Fiber Tracing. Results from fiberlib 0.4.12 and
+earlier (Fiber Analysis 0.4.0 and before) ran clockwise, so the same fiber read
+150; an old angle `a` is `(180 - a) mod 180` in today's direction. New results
+say so in `results.json` and `windows.json` (`angle_convention`), in the map
+file's description (`Angles:` line), and in the project entry's `Fiber angles`
+metadata. An older map has no `Angles:` line; its angles are turned
+counterclockwise as they are read, so old and new maps draw and sample alike
+here. Order parameter and the classifier's features do not depend on the
+direction.
+
 **Mean angle (deg)** is an orientation, where 1 and 179 degrees are two degrees
 apart. A linear color map paints those two at opposite ends of the scale, so
 choosing that channel switches to the cyclic map **Angle (cyclic)**, whose last
@@ -1306,8 +1318,8 @@ PMR      = max_theta E / mean_theta E
 AI       = sum of the largest 10% of p   (0.1 = isotropic, 1 = aligned)
 FWHM(theta*) of E   (narrower = more strongly aligned)
 entropy  = -sum p log2 p   (log2(180) = 7.49 at 1 deg steps = isotropic)
-theta*   = (90 - argmax_theta E) mod 180, in image-angle convention
-           (0 = horizontal), matching `mean_angle_deg`
+theta*   = (argmax_theta E - 90) mod 180: 0 = horizontal, counterclockwise
+           as seen on screen, matching `mean_angle_deg`
 ```
 
 **The profile must be a spread, not a total.** The Radon transform

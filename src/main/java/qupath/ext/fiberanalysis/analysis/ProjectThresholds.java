@@ -72,8 +72,26 @@ final class ProjectThresholds {
             Collection<ProjectImageEntry<BufferedImage>> entries,
             String key,
             String label) {
+        recordLabels(project, entries, key, label);
+    }
+
+    /** Project entry metadata key for the direction the entry's fiber angles run. */
+    public static final String META_ANGLES = "Fiber angles";
+
+    /** Its value for results from fiberlib 0.4.13 on. */
+    public static final String ANGLES_COUNTERCLOCKWISE = "counterclockwise from horizontal, 0 to 180 deg";
+
+    private static void recordLabels(
+            Project<BufferedImage> project,
+            Collection<ProjectImageEntry<BufferedImage>> entries,
+            String key,
+            String label) {
         if (project == null || entries.isEmpty()) return;
-        for (ProjectImageEntry<BufferedImage> e : entries) e.getMetadata().put(key, label);
+        for (ProjectImageEntry<BufferedImage> e : entries) {
+            e.getMetadata().put(key, label);
+            // Results from before fiberlib 0.4.13 ran clockwise; an entry without this key holds such results.
+            e.getMetadata().put(META_ANGLES, ANGLES_COUNTERCLOCKWISE);
+        }
         try {
             project.syncChanges();
         } catch (IOException e) {

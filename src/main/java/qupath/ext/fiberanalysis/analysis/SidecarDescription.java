@@ -29,6 +29,10 @@ final class SidecarDescription {
     static final String THRESHOLD = ThresholdIdentity.DESCRIPTION_PREFIX;
     static final String REGION = "Region:";
     static final String CLASSIFIER = "Classifier:";
+    static final String ANGLES = "Angles:";
+
+    /** The angle line every map now carries; a map without it has clockwise angles. */
+    static final String ANGLES_LINE = ANGLES + " counterclockwise from horizontal, 0 to 180 deg";
 
     private static final Pattern CHANNEL_ROW =
             Pattern.compile("\\[(\\d+)]\\s*name=([^;\\r\\n]+)(?:;\\s*unit=([^\\r\\n;]+))?(?:;\\s*axial=([0-9.]+))?");
@@ -53,6 +57,7 @@ final class SidecarDescription {
         d.append("its value belongs at the cell centre. render=bilinear: interpolate between cell centres;\n");
         d.append("render=nearest: fill each cell. Source pixels outside the grid have no value.\n");
         d.append("A channel marked axial=P is an angle of period P: interpolate and average it as an angle.\n");
+        if (info.anglesCounterclockwise()) d.append(ANGLES_LINE).append('\n');
         d.append(String.format(
                 Locale.ROOT,
                 "%s source_width=%d; source_height=%d; source_pixel_um=%s; cell_px=%d; window_px=%d;"
@@ -106,6 +111,7 @@ final class SidecarDescription {
         String threshold = null;
         String region = null;
         String classifier = null;
+        boolean counterclockwise = false;
         for (String line : desc.split("\\R")) {
             String t = line.trim();
             if (t.startsWith(PLACEMENT)) {
@@ -120,6 +126,8 @@ final class SidecarDescription {
                 region = t.substring(REGION.length()).trim();
             } else if (t.startsWith(CLASSIFIER)) {
                 classifier = t.substring(CLASSIFIER.length()).trim();
+            } else if (t.startsWith(ANGLES)) {
+                counterclockwise = t.contains("counterclockwise");
             }
         }
         if (kv == null) {
@@ -149,7 +157,8 @@ final class SidecarDescription {
                     threshold,
                     region,
                     classifier,
-                    parse(desc));
+                    parse(desc),
+                    counterclockwise);
         } catch (RuntimeException e) {
             throw new IllegalArgumentException("Malformed placement line in map file: " + kv, e);
         }

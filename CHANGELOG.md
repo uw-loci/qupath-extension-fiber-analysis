@@ -6,6 +6,19 @@ recorded in every result file.
 
 ## Unreleased
 
+### Results that change
+
+- **Angles run counterclockwise.** Every angle Fiber Analysis reports (window `Mean angle
+  (deg)`, density-map angle channels, Radon `theta_star_deg`, the window-feature angle) now
+  runs counterclockwise from horizontal, 0-180, as seen on screen, the same as Fiber Tracing.
+  They ran clockwise: a fiber rising to the right at 30 deg read 150. An old angle `a` is
+  `(180 - a) mod 180` now. Order parameter, dispersion and the window classifier's features
+  do not change, so saved classifiers keep working. New results record the direction
+  (`angle_convention` in `results.json` and `windows.json`, an `Angles:` line in the map
+  file, `Fiber angles` in the project entry's metadata); stored results are not rewritten.
+  A map without the `Angles:` line is read as clockwise and turned as it is read, so it
+  draws and samples like a new one. fiberlib 0.4.13.
+
 ### Changed
 
 - **Rebuild environment asks first, and is refused while a task runs.** Rebuild deleted the

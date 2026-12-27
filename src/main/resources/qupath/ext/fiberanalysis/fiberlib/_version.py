@@ -24,7 +24,7 @@ forgetting the bump means users keep running stale Python.
     expectations).
 """
 
-__version__ = "0.4.12"
+__version__ = "0.4.13"
 
 # 0.2.2 (2026-05-27):
 #   - io.py: per-window `included` flag (False when the parent script set
@@ -619,3 +619,12 @@ __version__ = "0.4.12"
 #   - segment_internal(details=): hands back the thresholded values and the cut.
 #   - pipeline.analyze returns out["check_inputs"]; run_fiber_analysis.py sends
 #     it as check_inputs_json. results.json and every result value are unchanged.
+
+# 0.4.13 (2026-12-26) -- RESULTS CHANGE:
+#   - Every angle runs counterclockwise from horizontal, 0-180 deg, as seen on
+#     screen, as in Fiber Tracing (straightness.skeletonize_and_tangents and
+#     compute_radon_scalar theta_star_deg). Through 0.4.12 they ran clockwise:
+#     a fiber rising to the right at 30 deg read 150. An angle a from before
+#     reads (180 - a) % 180 now. Order parameter, dispersion and every
+#     angle-difference feature are unchanged.
+#   - results.json and windows.json meta record "angle_convention".

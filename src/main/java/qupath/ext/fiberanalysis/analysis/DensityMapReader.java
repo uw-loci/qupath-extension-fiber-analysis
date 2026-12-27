@@ -87,7 +87,28 @@ public final class DensityMapReader implements AutoCloseable {
             float[] strip = r.getSamples(0, 0, w, hh, channel, (float[]) null);
             System.arraycopy(strip, 0, out, y * w, strip.length);
         }
+        turnCounterclockwise(out, channel);
         return out;
+    }
+
+    /**
+     * Turns an older map's clockwise angles counterclockwise, in place: {@code a -> (P - a) mod P}.
+     * Nothing changes for a map written with counterclockwise angles or for a channel that is not
+     * an angle.
+     *
+     * @param values  a channel's values
+     * @param channel its index
+     */
+    void turnCounterclockwise(float[] values, int channel) {
+        double period = info.axialPeriod(channel);
+        if (info.anglesCounterclockwise() || period <= 0) return;
+        float p = (float) period;
+        for (int i = 0; i < values.length; i++) {
+            float v = values[i];
+            if (Float.isNaN(v)) continue;
+            float t = (p - v) % p;
+            values[i] = t < 0 ? t + p : t;
+        }
     }
 
     /**
@@ -104,6 +125,7 @@ public final class DensityMapReader implements AutoCloseable {
         int bands = Math.min(out.length, r.getNumBands());
         for (int c = 0; c < out.length; c++) {
             out[c] = c < bands ? r.getSamples(0, 0, w, h, c, (float[]) null) : nanArray(w * h);
+            turnCounterclockwise(out[c], c);
         }
         return out;
     }

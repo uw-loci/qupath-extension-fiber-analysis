@@ -281,7 +281,7 @@ guide, "Large annotations are tiled automatically".
       "n_fibers": int,          # traced fibers whose center is in the window ("Ridge count");
                                 #   with overlap a fiber counts in every window holding it
       "hdm": float,             # fiber in zone / zone pixels in this window
-      "mean_angle_deg": float,  # axial mean fiber orientation, 0-180 (0 = horizontal)
+      "mean_angle_deg": float,  # axial mean fiber orientation, 0-180 (0 = horizontal), counterclockwise on screen
       "order_parameter": float, # 0 = isotropic, 1 = perfectly aligned
       "tortuosity_median": float,         # median chord/arc (1 = straight)
       "texture": {"contrast": float, ...},           # one key per enabled property
