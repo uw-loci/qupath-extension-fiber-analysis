@@ -426,7 +426,7 @@ public final class RunChecks {
                 "%d of %d; usually %s fibers each, where random directions reach %.2f",
                 below,
                 measured,
-                median == Math.rint(median) ? String.valueOf((long) median) : String.valueOf(median),
+                java.math.BigDecimal.valueOf(median).stripTrailingZeros().toPlainString(),
                 Math.min(1.0, randomAlignment(median)));
         return new Finding(f.guard(), subject, f.status(), f.value(), f.limit(), f.unit(), note);
     }
