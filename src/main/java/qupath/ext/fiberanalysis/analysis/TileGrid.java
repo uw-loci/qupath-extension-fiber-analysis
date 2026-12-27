@@ -89,6 +89,41 @@ record TileGrid(List<Box> tiles, int stride, int windowPx, int step) {
     }
 
     /**
+     * Margin read around every tile, in read pixels: enough that each filter and the removal
+     * of small objects decide the same as on the whole region.
+     *
+     * <p>An object of fewer than {@code minObjectPx} pixels reaches at most that far, so one
+     * touching the tile is then wholly in view; a larger one has at least that many connected
+     * pixels in view, so it is kept either way. Rounded up to whole strides so the read box
+     * stays on the window lattice.
+     *
+     * @param minObjectPx smallest object kept, pixels (0 for none)
+     * @param filterPx    reach of the local filters ({@link TileHalo#px})
+     * @param stride      window stride
+     * @return the margin, a multiple of {@code stride}
+     */
+    static int margin(int minObjectPx, int filterPx, int stride) {
+        int need = Math.max(0, minObjectPx) + Math.max(0, filterPx);
+        return need == 0 ? 0 : ((need + stride - 1) / stride) * stride;
+    }
+
+    /**
+     * @param tile   one of {@link #tiles()}
+     * @param margin read margin from {@link #margin}
+     * @return the box read for that tile: the tile grown by the margin on every side, clipped to
+     *     the region, its origin still on the lattice
+     */
+    Box readBox(Box tile, int margin) {
+        int regionW = tiles.stream().mapToInt(b -> b.x() + b.w()).max().orElse(0);
+        int regionH = tiles.stream().mapToInt(b -> b.y() + b.h()).max().orElse(0);
+        int x0 = Math.max(0, tile.x() - margin);
+        int y0 = Math.max(0, tile.y() - margin);
+        int x1 = Math.min(regionW, tile.x() + tile.w() + margin);
+        int y1 = Math.min(regionH, tile.y() + tile.h() + margin);
+        return new Box(x0, y0, x1 - x0, y1 - y0);
+    }
+
+    /**
      * The rectangle each tile alone is responsible for, in TILE-LOCAL pixels.
      *
      * <p>Tiles overlap by one window so the window lattice survives a split,

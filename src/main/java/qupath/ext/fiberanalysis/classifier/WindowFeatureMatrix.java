@@ -178,7 +178,8 @@ public final class WindowFeatureMatrix {
         int tilesFailed = 0;
         int done = 0;
         SegmentationSpec seg = spec.segmentation();
-        int halo = TileHalo.px(pixelSizeUm, seg.rollingBallRadiusUm(), seg.ridgeFilter(), seg.sigmaMaxUm());
+        int halo = TileHalo.px(
+                pixelSizeUm, seg.rollingBallRadiusUm(), seg.ridgeFilter(), seg.sigmaMaxUm(), seg.minFiberAreaUm2());
 
         Files.createDirectories(workDir);
         for (int ty = 0; ty < nTilesY; ty++) {

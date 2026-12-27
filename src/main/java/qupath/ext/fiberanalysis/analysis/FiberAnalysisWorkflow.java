@@ -1043,16 +1043,41 @@ public class FiberAnalysisWorkflow {
         // ~89 MP and Java caps a raster well below this region, so the budget is
         // what keeps BOTH sides inside their limits regardless of tissue size.
         TileGrid grid = TileGrid.create((int) readW, (int) readH, windowPx, stridePx, TILE_BUDGET_PX);
+        int marginPx = 0;
+        if (grid.count() > 1) {
+            // Each tile is read with a margin so filters and small-object removal decide as on the
+            // whole region; the tiles shrink so tile plus margin stays inside the budget.
+            marginPx = TileGrid.margin(
+                    TileHalo.minObjectPx(params.minFiberAreaUm2(), pixelSizeEffUm),
+                    TileHalo.px(
+                            pixelSizeEffUm, params.rollingBallRadiusUm(), params.ridgeFilter(), params.sigmaMaxUm()),
+                    stridePx);
+            long side = (long) Math.floor(Math.sqrt((double) TILE_BUDGET_PX)) - 2L * marginPx;
+            long inner = Math.max((long) windowPx * windowPx, side * side);
+            if (side < 2L * windowPx) {
+                logger.warn(
+                        "Annotation {}: a {} px tile margin (minimum fiber area {} um2) leaves little room in the"
+                                + " {} MP tile budget; each tile reads up to {} MP",
+                        index,
+                        marginPx,
+                        params.minFiberAreaUm2(),
+                        TILE_BUDGET_PX / 1_000_000,
+                        String.format(
+                                Locale.ROOT, "%.1f", Math.pow(Math.sqrt((double) inner) + 2.0 * marginPx, 2) / 1e6));
+            }
+            grid = TileGrid.create((int) readW, (int) readH, windowPx, stridePx, inner);
+        }
         if (grid.count() > 1) {
             logger.info(
                     "Annotation {}: {} MP exceeds the {} MP tile budget -- tiling into {} tiles"
-                            + " ({} px windows, {} px stride)",
+                            + " ({} px windows, {} px stride, each read with a {} px margin)",
                     index,
                     String.format(Locale.ROOT, "%.1f", samples / 1e6),
                     TILE_BUDGET_PX / 1_000_000,
                     grid.count(),
                     windowPx,
-                    stridePx);
+                    stridePx,
+                    marginPx);
             return runTiled(
                     params,
                     annotation,
@@ -1067,6 +1092,7 @@ public class FiberAnalysisWorkflow {
                     w,
                     h,
                     grid,
+                    marginPx,
                     annDir,
                     paramsHash,
                     progress);
@@ -1258,6 +1284,7 @@ public class FiberAnalysisWorkflow {
             int annW,
             int annH,
             TileGrid grid,
+            int marginPx,
             Path annDir,
             String paramsHash,
             ProgressUi progress)
@@ -1321,19 +1348,28 @@ public class FiberAnalysisWorkflow {
             Path tileDir = tilesDir.resolve(String.format(Locale.ROOT, "tile_%05d", t));
             Files.createDirectories(tileDir);
 
-            int[] full = tileFullBox(box, rx, ry, ds);
-            int tileFullX = full[0];
-            int tileFullY = full[1];
-            int tileFullW = full[2];
-            int tileFullH = full[3];
+            int[] own = tileFullBox(box, rx, ry, ds);
             // A tile clear of the zone holds no window that counts; reading and
             // analyzing it would cost time for nothing.
-            if (!tileTouchesZone(zoneGeom, tileFullX, tileFullY, tileFullW, tileFullH)) {
+            if (!tileTouchesZone(zoneGeom, own[0], own[1], own[2], own[3])) {
                 skipped++;
                 est.unitCompleted();
                 progress.setEstimate(est, "tiles");
                 continue;
             }
+
+            // The tile is read with its margin; everything kept is cut back to the tile itself.
+            TileGrid.Box read = grid.readBox(box, marginPx);
+            int ox = box.x() - read.x();
+            int oy = box.y() - read.y();
+            TileGrid.Box owned = ownedBoxes.get(t);
+            TileGrid.Box ownedInRead = new TileGrid.Box(owned.x() + ox, owned.y() + oy, owned.w(), owned.h());
+            TileGrid.Box tileInRead = new TileGrid.Box(ox, oy, box.w(), box.h());
+            int[] full = tileFullBox(read, rx, ry, ds);
+            int tileFullX = full[0];
+            int tileFullY = full[1];
+            int tileFullW = full[2];
+            int tileFullH = full[3];
 
             try {
                 Path tilePng = tileDir.resolve("region.png");
@@ -1363,7 +1399,7 @@ public class FiberAnalysisWorkflow {
                         (int) Math.round((annY - tileFullY) / ds),
                         (int) Math.round(annW / ds),
                         (int) Math.round(annH / ds),
-                        ownedBoxes.get(t));
+                        ownedInRead);
                 in.put("zone_mask_path", tileZone.toString());
                 in.put("radon_on", false);
                 Path tileExisting = tileDir.resolve("existing_fiber_mask.png");
@@ -1387,17 +1423,17 @@ public class FiberAnalysisWorkflow {
                 }
 
                 int kept = mergeTileWindows(
-                        tileDir.resolve("windows.json"), box, ownedBoxes.get(t), mergedByPos, coreOwned);
+                        tileDir.resolve("windows.json"), read, tileInRead, ownedInRead, mergedByPos, coreOwned);
                 Path tileMaskPng = tileDir.resolve("fiber_mask_overlay.png");
                 if (Files.isRegularFile(tileMaskPng)) {
-                    if (stitched != null) stitched.add(tileMaskPng, box.x(), box.y(), ownedBoxes.get(t));
+                    if (stitched != null) stitched.add(tileMaskPng, read.x(), read.y(), ownedInRead);
                     if (params.collagenObjects()) {
                         collagen.addAll(CollagenObjectBuilder.build(
                                 server.getPath(),
                                 tileMaskPng,
                                 tileFullX,
                                 tileFullY,
-                                ownedBoxes.get(t),
+                                ownedInRead,
                                 index,
                                 runId,
                                 paramsHash,
@@ -1460,7 +1496,8 @@ public class FiberAnalysisWorkflow {
                     skipped,
                     mergedWindows.size(),
                     runId,
-                    params.radonOn());
+                    params.radonOn(),
+                    marginPx);
         }
         // A full-resolution annotation-level PNG cannot be allocated at this
         // size, so the fiber mask is shown stitched at a coarser scale. Heatmaps
@@ -1586,6 +1623,7 @@ public class FiberAnalysisWorkflow {
     private static int mergeTileWindows(
             Path tileWindowsJson,
             TileGrid.Box box,
+            TileGrid.Box tileInRead,
             TileGrid.Box ownedBox,
             Map<Long, JsonObject> out,
             Set<Long> coreOwned)
@@ -1600,6 +1638,13 @@ public class FiberAnalysisWorkflow {
                 JsonObject wObj = el.getAsJsonObject().deepCopy();
                 int lx = wObj.get("x").getAsInt();
                 int ly = wObj.get("y").getAsInt();
+                // Windows in the read margin belong to other tiles: keep this tile's own, as before.
+                int ww = wObj.has("w") ? wObj.get("w").getAsInt() : 0;
+                int wh = wObj.has("h") ? wObj.get("h").getAsInt() : 0;
+                if (lx < tileInRead.x()
+                        || ly < tileInRead.y()
+                        || lx + ww > tileInRead.x() + tileInRead.w()
+                        || ly + wh > tileInRead.y() + tileInRead.h()) continue;
                 int gx = lx + box.x();
                 int gy = ly + box.y();
                 long key = ((long) gx << 32) | (gy & 0xFFFFFFFFL);
@@ -1861,7 +1906,8 @@ public class FiberAnalysisWorkflow {
             int tilesSkipped,
             int windowCount,
             String runId,
-            boolean radonRequested)
+            boolean radonRequested,
+            int marginPx)
             throws IOException {
         JsonObject root = new JsonObject();
         root.addProperty("result_kind", "tiled_aggregate");
@@ -1876,6 +1922,8 @@ public class FiberAnalysisWorkflow {
         tiling.addProperty("window_px", grid.windowPx());
         tiling.addProperty("stride_px", grid.stride());
         tiling.addProperty("tile_step_px", grid.step());
+        // Read margin around each tile; absent in runs from before tiles had one.
+        tiling.addProperty("read_margin_px", marginPx);
         tiling.addProperty("merged_windows", windowCount);
         tiling.addProperty(
                 "additive_scalars",

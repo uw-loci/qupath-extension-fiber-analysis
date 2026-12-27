@@ -324,7 +324,7 @@ public final class FiberDensityMapWorkflow {
         int gridW = geo.gridW();
         int gridH = geo.gridH();
         int stridePx = geo.cellPx();
-        int halo = TileHalo.px(pxUm, spec.rollingBallRadiusUm, spec.ridgeFilter, spec.sigmaMaxUm)
+        int halo = TileHalo.px(pxUm, spec.rollingBallRadiusUm, spec.ridgeFilter, spec.sigmaMaxUm, spec.minFiberAreaUm2)
                 + (pixelMode ? windowPx / 2 + 1 : 0);
         if (pixelMode) {
             logger.info(

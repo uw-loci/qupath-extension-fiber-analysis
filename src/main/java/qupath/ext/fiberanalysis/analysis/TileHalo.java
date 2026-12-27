@@ -17,9 +17,11 @@ import java.util.Locale;
  * {@code fiberlib} ({@code segmentation.segment_internal},
  * {@code straightness.skeletonize_and_tangents}, {@code intensity.halo_px}).
  *
- * <p>Covers every LOCAL filter exactly. Skeleton tracing and small-object
- * removal are not local -- a fiber can run for any distance -- so those stay
- * approximate at seams; the halo only makes it rarer.
+ * <p>Covers every LOCAL filter exactly, and with {@link #px(double, double, String, double,
+ * double)} small-object removal too: an object smaller than the minimum reaches no further
+ * than its pixel count, so one touching the kept area is wholly in view, and a larger one shows
+ * at least the minimum and is kept either way. Skeleton tracing is not local -- a fiber can run
+ * for any distance -- so it stays approximate at seams.
  */
 public final class TileHalo {
 
@@ -51,5 +53,34 @@ public final class TileHalo {
         // step, so it is covered too.
         int orientation = (int) Math.ceil(4.0 * GRAD_SIGMA_PX) + 1 + (int) Math.ceil(4.0 * TENSOR_SIGMA_PX);
         return rolling + ridgeReach + closing + orientation;
+    }
+
+    /**
+     * The halo plus the smallest object kept, so small-object removal is exact at seams.
+     *
+     * @param pixelSizeUm          microns per pixel
+     * @param rollingBallRadiusUm  rolling-ball radius in microns; 0 if off
+     * @param ridgeFilter          ridge filter name; "none" if off
+     * @param sigmaMaxUm           largest ridge-filter scale in microns
+     * @param minFiberAreaUm2      smallest object kept, square microns; 0 if none
+     * @return the halo in pixels
+     */
+    public static int px(
+            double pixelSizeUm,
+            double rollingBallRadiusUm,
+            String ridgeFilter,
+            double sigmaMaxUm,
+            double minFiberAreaUm2) {
+        return px(pixelSizeUm, rollingBallRadiusUm, ridgeFilter, sigmaMaxUm)
+                + minObjectPx(minFiberAreaUm2, pixelSizeUm);
+    }
+
+    /**
+     * @param minFiberAreaUm2 smallest object kept, square microns
+     * @param pixelSizeUm     microns per pixel
+     * @return that area in pixels, as fiberlib is given it
+     */
+    public static int minObjectPx(double minFiberAreaUm2, double pixelSizeUm) {
+        return (int) Math.max(0, Math.round(minFiberAreaUm2 / (pixelSizeUm * pixelSizeUm)));
     }
 }

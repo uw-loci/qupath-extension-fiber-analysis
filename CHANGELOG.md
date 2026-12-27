@@ -8,6 +8,16 @@ recorded in every result file.
 
 ### Results that change
 
+- **Tiled annotations count fiber at tile edges like an untiled run.** Each tile was read with
+  no margin, so a fiber cut by the tile edge could look smaller than **Min fiber area** and be
+  dropped, and windows next to a seam counted less fiber. Tiles are now read with a margin of
+  the smallest fiber kept plus the filters' reach (rounded up to whole windows; tiles shrink so
+  tile plus margin stays inside the tile budget), and only the tile's own windows are kept. On
+  a test region the fiber pixels of every window and of the region now equal the untiled run
+  exactly (before: 50 of 139 windows differed, by up to 144 px). Skeleton tracing (tortuosity,
+  ridge count, branch points) can still differ next to seams. Density maps and the window
+  classifier's features read their tiles with the same margin. `results.json` records it as
+  `tiling.read_margin_px`; untiled annotations are unchanged.
 - **A hole in an annotation is no longer counted with "whole annotation".** The zone was the
   annotation with its holes filled, so fiber inside a hole (drawn to leave it out) counted, in
   every window over it and in the annotation's totals, in tiled and untiled runs alike. On one

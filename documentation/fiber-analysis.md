@@ -622,8 +622,9 @@ whatever the preferences say at the time; the Apply dialog shows which.
 
 Whole slides are computed in tiles. Each tile is read with a margin of
 surrounding image, so that filters near the tile edge (smoothing, rolling
-ball, ridge filters, the windows themselves) see real tissue rather than the
-edge of the tile. Only the tile's own windows are kept. Within that margin the
+ball, ridge filters, the windows themselves) and the removal of fibers
+smaller than **Min fiber area** see real tissue rather than the edge of the
+tile. Only the tile's own windows are kept. Within that margin the
 threshold-free channels, coverage and orientation are exactly what a single
 whole-image run would give. Skeleton-based counts (ridge count, branch points,
 skeleton length) are not local, because a fiber can run any distance, so they
@@ -862,15 +863,19 @@ coordinates, each once. Each window's values come from the tile that
 owns the window's center. With Otsu or Triangle every tile cuts at the
 run's one threshold (above), so the segmentation threshold is the same.
 
-**What can differ, per window.** A tile is read with no margin beyond
-the one-window overlap, so each tile segments, filters and skeletonizes
-only its own pixels. Away from the seams the per-window values match an
-untiled run. A window whose pixels sit next to a seam can differ
-slightly: a ridge filter, the rolling ball and the mask cleanup see the
-tile edge there, a small fiber fragment cut by the seam can fall under
-**Min fiber area**, and the skeleton (and with it the orientation,
-tortuosity, ridge count and branch points of that window) ends at the
-seam. A fiber crossing a seam is traced in two pieces.
+**What can differ, per window.** Each tile is read with a margin of
+surrounding image: the smallest fiber kept (**Min fiber area**, in
+pixels) plus the reach of the filters (rolling ball, ridge filter,
+orientation), rounded up to whole windows. So the fiber mask, coverage,
+HDM and every window's fiber pixel count are exactly what an untiled run
+gives: a fiber cut by the tile edge is still judged by its whole size.
+`results.json` records the margin under `tiling.read_margin_px`. What can
+still differ is skeleton tracing, because a fiber can run any distance: a
+fiber longer than the margin is traced only up to the edge of the read,
+so the tortuosity, ridge count and branch points of a window next to a
+seam can differ slightly. (Up to this change tiles had no margin, and a
+small fiber piece cut by a seam could be dropped as smaller than **Min
+fiber area**, so tiled runs counted slightly less fiber next to seams.)
 
 **What differs at the annotation level.** The tiles' summaries are
 combined as follows (`results.json` repeats this under `tiling`):
