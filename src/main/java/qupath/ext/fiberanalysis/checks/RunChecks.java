@@ -247,18 +247,27 @@ public final class RunChecks {
      *
      * @param channel   name of the analyzed channel
      * @param bitDepth  pixel type, such as UINT16
-     * @param imageType image type, such as FLUORESCENCE
+     * @param imageType image type, such as FLUORESCENCE; null or UNSET when not set
      */
     public record ImageKind(String channel, String bitDepth, String imageType) {
 
-        /** @return the parts that differ from {@code other}, empty when none */
+        /**
+         * QuPath sets an image's type when the image is first opened, so an image never opened
+         * reads UNSET; an unset type is not compared.
+         *
+         * @return the parts that differ from {@code other}, empty when none
+         */
         List<String> differences(ImageKind other) {
             List<String> d = new ArrayList<>();
             if (!Objects.equals(channel, other.channel)) d.add("channel " + other.channel + " vs " + channel);
             if (!Objects.equals(bitDepth, other.bitDepth)) d.add("pixel type " + other.bitDepth + " vs " + bitDepth);
-            if (!Objects.equals(imageType, other.imageType))
+            if (isSet(imageType) && isSet(other.imageType) && !imageType.equals(other.imageType))
                 d.add("image type " + other.imageType + " vs " + imageType);
             return d;
+        }
+
+        private static boolean isSet(String type) {
+            return type != null && !type.isBlank() && !"UNSET".equals(type);
         }
     }
 

@@ -183,6 +183,20 @@ class RunChecksTest {
     }
 
     @Test
+    void anUnsetImageTypeIsNotADifference() {
+        // QuPath sets the type when an image is first opened; a batch reads images never opened.
+        ImageKind ref = new ImageKind("Retardance", "UINT16", "FLUORESCENCE");
+        Map<String, ImageKind> images = new LinkedHashMap<>();
+        images.put("never opened", new ImageKind("Retardance", "UINT16", "UNSET"));
+        images.put("no type", new ImageKind("Retardance", "UINT16", null));
+        images.put("brightfield", new ImageKind("Retardance", "UINT16", "BRIGHTFIELD_OTHER"));
+        List<Finding> out = RunChecks.wrongImage(ref, "ref.tif", images, ON);
+        assertEquals(Status.PASSED, out.get(0).status());
+        assertEquals(Status.PASSED, out.get(1).status());
+        assertEquals(Status.FIRED, out.get(2).status());
+    }
+
+    @Test
     void mixedBatchByPixelSizeOrSettings() {
         Map<String, Double> px = new LinkedHashMap<>();
         px.put("a", 0.50);
